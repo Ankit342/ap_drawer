@@ -1,8 +1,9 @@
 # ap_drawer
 
-[![pub package](https://img.shields.io/pub/v/ap_drawer.svg)](https://pub.dev/packages/ap_drawer)
-[![CI](https://github.com/Ankit342/ap_drawer/actions/workflows/ci.yml/badge.svg)](https://github.com/Ankit342/ap_drawer/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Pub Version](https://img.shields.io/pub/v/ap_drawer?logo=dart)](https://pub.dev/packages/ap_drawer)
+[![Pub Points](https://img.shields.io/pub/points/ap_drawer)](https://pub.dev/packages/ap_drawer/score)
+[![CI](https://github.com/Ankit342/ap_drawer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ankit342/ap_drawer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/Ankit342/ap_drawer)](https://github.com/Ankit342/ap_drawer/blob/main/LICENSE)
 
 An animated side drawer for Flutter with **14 transitions**, a ready-made
 **app shell** (top bar, animated bottom bar, language button, profile header,
