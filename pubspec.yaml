@@ -1,0 +1,38 @@
+name: ap_drawer
+description: >-
+  Animated side drawer for Flutter with 14 transitions (cube, glass, liquid,
+  fold and more), a ready-made app shell, theming, RTL and web support.
+version: 0.1.0
+homepage: https://github.com/Ankit342/ap_drawer
+repository: https://github.com/Ankit342/ap_drawer
+issue_tracker: https://github.com/Ankit342/ap_drawer/issues
+
+# Add screenshots once the images exist in doc/screenshots/ (png, jpg, webp or
+# gif, up to 4 MB each, at most 10). They appear on the pub.dev package page.
+# screenshots:
+#   - description: Cube transition
+#     path: doc/screenshots/cube.png
+#   - description: Glass transition
+#     path: doc/screenshots/glass.png
+
+topics:
+  - drawer
+  - navigation
+  - side-menu
+  - animation
+  - flutter
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+  flutter: ">=3.47.0"
+
+dependencies:
+  curved_navigation_bar_pro: ^2.2.3
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+
+dev_dependencies:
+  flutter_lints: ">=3.0.1 <7.0.0"
+  flutter_test:
+    sdk: flutter
