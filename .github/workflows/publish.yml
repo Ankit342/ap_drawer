@@ -9,9 +9,6 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+*"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 concurrency:
   group: pub-dev-publishing
   cancel-in-progress: false
@@ -19,6 +16,8 @@ concurrency:
 jobs:
   validate:
     name: Validate release version
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -57,6 +56,8 @@ jobs:
   verify:
     needs: validate
     if: needs.validate.outputs.already_published == 'false'
+    permissions:
+      contents: write
     uses: ./.github/workflows/ci.yml
 
   publish:
