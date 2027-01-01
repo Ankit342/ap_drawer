@@ -1,4 +1,5 @@
 import 'package:ap_drawer/ap_drawer.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../layout.dart';
@@ -81,6 +82,11 @@ class ShowcaseShell extends StatelessWidget {
       dragThreshold: c.dragThreshold,
       minFlingVelocity: c.minFlingVelocity,
       animationDuration: Duration(milliseconds: c.animationDurationMs),
+      enableDesktopRail: c.desktopRail,
+      toggleShortcut: const SingleActivator(
+        LogicalKeyboardKey.keyB,
+        control: true,
+      ),
       logo: const ApLogo(),
       topBarMaxWidth: kContentMaxWidth + 40,
       topBarHorizontalPadding: 20,
@@ -114,7 +120,7 @@ class ShowcaseShell extends StatelessWidget {
       drawerFooter: ApDrawerFooter(
         logoutLabel: c.t('logout'),
         onLogout: () => _toast(context, c.t('demoOnly')),
-        versionText: 'ap_drawer · v0.2.0',
+        versionText: 'ap_drawer · v0.2.1',
       ),
       selectedNavId: current.name,
       navItems: _navItems(context, c),

@@ -6,13 +6,22 @@ import '../navigation.dart';
 import '../state/showcase_state.dart';
 import '../theme/showcase_theme.dart';
 import '../widgets/code_block.dart';
+import '../widgets/fps_badge.dart';
 import '../widgets/phone_preview.dart';
 import 'showcase_shell.dart';
 
 /// Interactive playground to tune every drawer parameter with live Dart code.
-class PlaygroundScreen extends StatelessWidget {
+class PlaygroundScreen extends StatefulWidget {
   /// Creates the interactive playground screen.
   const PlaygroundScreen({super.key});
+
+  @override
+  State<PlaygroundScreen> createState() => _PlaygroundScreenState();
+}
+
+class _PlaygroundScreenState extends State<PlaygroundScreen> {
+  final GlobalKey<PhonePreviewState> _previewKey =
+      GlobalKey<PhonePreviewState>();
 
   String _snippet(ShowcaseController c, ApDrawerStyle style) {
     final bg = c.drawerTheme.drawerBackground.toARGB32().toRadixString(16);
@@ -53,9 +62,15 @@ ApDrawer(
             ),
             child: Column(
               children: <Widget>[
+                const Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FpsBadge(),
+                ),
+                const SizedBox(height: 8),
                 SizedBox(
-                  height: wide ? 500 : 420,
+                  height: wide ? 480 : 400,
                   child: PhonePreview(
+                    key: _previewKey,
                     style: style,
                     direction: c.direction,
                     drawerWidth: c.drawerWidthFraction,
@@ -66,6 +81,7 @@ ApDrawer(
                     ),
                     borderRadius: c.borderRadius,
                     animateItems: c.animateItems,
+                    showProgressBar: true,
                     selected: true,
                   ),
                 ),
@@ -76,10 +92,15 @@ ApDrawer(
                   alignment: WrapAlignment.center,
                   children: <Widget>[
                     FilledButton.icon(
+                      onPressed: () => _previewKey.currentState?.toggleDrawer(),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                      label: const Text('Toggle Phone'),
+                    ),
+                    OutlinedButton.icon(
                       onPressed: () =>
                           ApDrawerShell.maybeOf(context)?.openDrawer(),
                       icon: const Icon(Icons.menu_open_rounded, size: 18),
-                      label: const Text('Apply & Open Menu'),
+                      label: const Text('Open Site Menu'),
                     ),
                     OutlinedButton.icon(
                       onPressed: c.resetPlayground,
@@ -148,6 +169,11 @@ ApDrawer(
                       label: const Text('Dark mode'),
                       selected: c.dark,
                       onSelected: c.setDark,
+                    ),
+                    FilterChip(
+                      label: const Text('Desktop rail (≥1200px)'),
+                      selected: c.desktopRail,
+                      onSelected: c.setDesktopRail,
                     ),
                   ],
                 ),

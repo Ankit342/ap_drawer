@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/ap_drawer.dart';
 import '../models/ap_nav_item.dart';
 import '../models/ap_safe_area.dart';
+import '../style/ap_drawer_animation_registry.dart';
 import '../style/ap_drawer_style_controller.dart';
 import '../theme/ap_drawer_theme.dart';
 import 'ap_drawer_shell.dart';
@@ -42,6 +43,15 @@ class ApScaffold extends StatelessWidget {
     this.topBarMaxWidth = 1200,
     this.topBarHorizontalPadding = 16,
     this.onDrawerChanged,
+    this.onTransitionProgress,
+    this.manageFocus = true,
+    this.customAnimation,
+    this.toggleShortcut,
+    this.enableDesktopRail = false,
+    this.desktopBreakpoint = 1200,
+    this.sidebarWidth = 260,
+    this.railWidth = 76,
+    this.initialRailCollapsed = false,
   });
 
   /// The main content of the page.
@@ -128,6 +138,33 @@ class ApScaffold extends StatelessWidget {
   /// Called when the drawer starts opening (`true`) or closing (`false`).
   final ValueChanged<bool>? onDrawerChanged;
 
+  /// See [ApDrawer.onTransitionProgress].
+  final ValueChanged<double>? onTransitionProgress;
+
+  /// See [ApDrawer.manageFocus].
+  final bool manageFocus;
+
+  /// See [ApDrawer.customAnimation].
+  final ApDrawerCustomAnimation? customAnimation;
+
+  /// See [ApDrawer.toggleShortcut].
+  final ShortcutActivator? toggleShortcut;
+
+  /// See [ApDrawerShell.enableDesktopRail].
+  final bool enableDesktopRail;
+
+  /// See [ApDrawerShell.desktopBreakpoint].
+  final double desktopBreakpoint;
+
+  /// See [ApDrawerShell.sidebarWidth].
+  final double sidebarWidth;
+
+  /// See [ApDrawerShell.railWidth].
+  final double railWidth;
+
+  /// See [ApDrawerShell.initialRailCollapsed].
+  final bool initialRailCollapsed;
+
   @override
   Widget build(BuildContext context) {
     final resolvedTheme = theme ?? ApDrawerTheme.of(context);
@@ -148,6 +185,15 @@ class ApScaffold extends StatelessWidget {
       animationDuration: animationDuration,
       menuSafeArea: menuSafeArea,
       onDrawerChanged: onDrawerChanged,
+      onTransitionProgress: onTransitionProgress,
+      manageFocus: manageFocus,
+      customAnimation: customAnimation,
+      toggleShortcut: toggleShortcut,
+      enableDesktopRail: enableDesktopRail,
+      desktopBreakpoint: desktopBreakpoint,
+      sidebarWidth: sidebarWidth,
+      railWidth: railWidth,
+      initialRailCollapsed: initialRailCollapsed,
       content: Scaffold(
         key: scaffoldKey,
         backgroundColor: backgroundColor ?? resolvedTheme.pageBackground,

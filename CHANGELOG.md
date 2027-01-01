@@ -1,3 +1,21 @@
+## 0.2.1
+
+* **Added:** **38 new drawer transitions** (now **52 total** across 6 categories: `classic`, `threeD`, `desktop`, `motion`, `creative`, `reveal`), surpassing `app_drawer`'s 49 with dedicated Desktop/Web/macOS/Windows perspectives:
+  * **Desktop (8):** `macStage`, `windowsFluent`, `webSplit`, `browserTab`, `dockZoom`, `aeroGlass`, `sidebarSlide`, `spotlightOverlay`
+  * **3D (12):** `tilt`, `cube`, `door`, `fold`, `flip`, `carousel`, `hinge`, `bookOpen`, `rotate`, `swing`, `perspective`, `pageTurn`
+  * **Motion (12):** `float`, `parallax`, `stack`, `pivot`, `spring`, `zoomFade`, `drop`, `rise`, `elastic`, `bounce`, `overshoot`, `depth`
+  * **Creative (7):** `glass`, `liquid`, `glassReveal`, `wave`, `ripple`, `morph`, `depthBlur`
+  * **Reveal (11):** `reveal`, `wipe`, `curtain`, `shutter`, `iris`, `splitReveal`, `maskReveal`, `circleExpand`, `diagonalReveal`, `verticalReveal`, `scanline`
+  * **Classic (2):** `slide`, `none`
+* **Added:** **Adaptive Desktop Rail / Pinned Sidebar** (`enableDesktopRail`, `desktopBreakpoint`, `sidebarWidth`, `railWidth`, `initialRailCollapsed`, `toggleRail()`, `isRailCollapsed`) on `ApDrawerShell` and `ApScaffold`.
+* **Added:** **Custom keyboard shortcut** (`toggleShortcut`, e.g. `Ctrl+B` / `Cmd+B`) on `ApDrawer`, `ApDrawerShell`, and `ApScaffold` (toggles drawer on mobile/tablet, collapses/expands rail on desktop).
+* **Added:** **Custom `ApDrawerAnimationRegistry` plugin API** (`ApDrawerCustomAnimation`, `ApDrawerAnimationContext`, `ApDrawerAnimationRegistry.instance`, `ApDrawer.customAnimation`) so users can register and reuse custom transitions without forking.
+* **Added:** `manageFocus` flag (default `true`) and `onTransitionProgress` (`ValueChanged<double>?`) callback on `ApDrawer`, `ApDrawerShell`, and `ApScaffold`.
+* **Added:** Live **FPS / frame-timing badge** (`FpsBadge`) inside the Playground preview.
+* **Fixed:** `ApDrawerStylePreview` for `fold` now renders the single hinged sheet instead of the legacy split-panel preview.
+* **Fixed:** `README.md` now uses absolute `raw.githubusercontent.com` URLs so all screenshots render inline on **both GitHub and pub.dev**.
+* **Improved:** Interactive `PhonePreview` mini-app inside `example/` — tap the menu icon, tap the hero card, tap Play, switch between 4 mini-app tabs (`Home`, `Messages`, `Analytics`, `Settings`), and toggle the Adaptive Desktop Rail & live FPS badge.
+
 ## 0.2.0
 
 * **Fixed (#1):** Active `ApBottomBar` indicator pill now stays aligned with its matching tab in right-to-left (RTL) layouts across all transitions.

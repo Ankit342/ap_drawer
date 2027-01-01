@@ -56,6 +56,15 @@ class SettingsScreen extends StatelessWidget {
               title: Text(c.t('rtl')),
               secondary: const Icon(Icons.format_textdirection_r_to_l),
             ),
+            SwitchListTile(
+              value: c.desktopRail,
+              onChanged: c.setDesktopRail,
+              title: const Text('Adaptive desktop rail'),
+              subtitle: const Text(
+                'Pins a collapsible sidebar on screens ≥ 1200 px (Ctrl+B)',
+              ),
+              secondary: const Icon(Icons.view_sidebar_outlined),
+            ),
           ]),
           const SizedBox(height: 20),
           ApSectionTitle(title: c.t('palette')),
@@ -117,7 +126,7 @@ class SettingsScreen extends StatelessWidget {
           card(<Widget>[
             const ListTile(
               leading: Icon(Icons.inventory_2_outlined),
-              title: Text('ap_drawer v0.2.0'),
+              title: Text('ap_drawer v0.2.1'),
               subtitle: Text('Flutter >=3.47 · Dart >=3.13 · material_ui'),
             ),
             const ListTile(

@@ -33,6 +33,7 @@ class ShowcaseController extends ChangeNotifier {
   int _animationDurationMs = 360;
   double _borderRadius = 28;
   bool _animateItems = true;
+  bool _desktopRail = false;
 
   /// Whether dark theme is active.
   bool get dark => _dark;
@@ -69,6 +70,9 @@ class ShowcaseController extends ChangeNotifier {
 
   /// Whether drawer items stagger in on open.
   bool get animateItems => _animateItems;
+
+  /// Whether the adaptive desktop sidebar rail activates at >= 1200 px.
+  bool get desktopRail => _desktopRail;
 
   /// Resolved [ApDrawerTheme] for the active mode and palette.
   ApDrawerTheme get drawerTheme =>
@@ -153,6 +157,12 @@ class ShowcaseController extends ChangeNotifier {
   /// Updates staggered item entrance flag.
   void setAnimateItems(bool value) {
     _animateItems = value;
+    notifyListeners();
+  }
+
+  /// Enables or disables the adaptive desktop sidebar rail.
+  void setDesktopRail(bool value) {
+    _desktopRail = value;
     notifyListeners();
   }
 

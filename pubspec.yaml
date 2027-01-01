@@ -1,9 +1,9 @@
 
 name: ap_drawer
 description: >-
-  Animated side drawer for Flutter with 14 transitions, a ready-made app shell,
-  theming, RTL layouts and web support.
-version: 0.2.0
+  Animated side drawer for Flutter with 52 transitions, adaptive desktop rail,
+  custom animation registry, keyboard shortcuts, RTL and web support.
+version: 0.2.1
 
 homepage: https://github.com/Ankit342/ap_drawer
 repository: https://github.com/Ankit342/ap_drawer
@@ -28,6 +28,8 @@ screenshots:
     path: doc/screenshots/bottom_bar_rtl_styles.png
   - description: 'Responsive mobile viewport layout (390x844)'
     path: doc/screenshots/mobile_overview.png
+  - description: 'New Desktop category: macOS Stage Manager perspective open via Play button'
+    path: doc/screenshots/desktop_mac_stage.png
 
 topics:
   - drawer

@@ -2,7 +2,7 @@
 
 # `ap_drawer`
 
-**Animated side drawer for Flutter with 14 GPU-friendly transitions, live mobile previews, custom drag thresholds, RTL-aligned bottom navigation, and keyboard focus accessibility.**
+**Animated side drawer for Flutter with 52 GPU-friendly transitions, adaptive desktop rail, custom animation registry, keyboard shortcuts, interactive mobile previews, RTL-aligned bottom navigation, and focus accessibility.**
 
 [![Pub Version](https://img.shields.io/pub/v/ap_drawer?logo=dart&color=38bdf8)](https://pub.dev/packages/ap_drawer)
 [![Pub Points](https://img.shields.io/pub/points/ap_drawer?color=34d399)](https://pub.dev/packages/ap_drawer/score)
@@ -23,15 +23,15 @@ Every screenshot below was captured directly from the live `ap_drawer` v0.2.0 we
 
 | Midnight Dark Overview | Light Theme Overview |
 | :---: | :---: |
-| ![Overview Dark](doc/screenshots/overview_dark.png) | ![Overview Light](doc/screenshots/overview_light.png) |
+| ![Overview Dark](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/overview_dark.png) | ![Overview Light](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/overview_light.png) |
 
 | 3D `cube` Drawer Open | Single-Sheet `fold` Fixed |
 | :---: | :---: |
-| ![Cube Drawer Open](doc/screenshots/drawer_cube.png) | ![Fold Drawer Open](doc/screenshots/drawer_fold.png) |
+| ![Cube Drawer Open](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/drawer_cube.png) | ![Fold Drawer Open](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/drawer_fold.png) |
 
 | 14 Live Mobile Phone Previews | Interactive Playground |
 | :---: | :---: |
-| ![Styles Gallery](doc/screenshots/styles_gallery.png) | ![Drawer Playground](doc/screenshots/playground.png) |
+| ![Styles Gallery](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/styles_gallery.png) | ![Drawer Playground](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/playground.png) |
 
 ### Evidence: GitHub Issue #1 Fixed (RTL Bottom Bar Alignment)
 
@@ -39,12 +39,12 @@ Previously in RTL layouts, the raised active indicator pill inverted relative to
 
 | RTL · `Home` Active (index `0`, right) | RTL · `Styles` Active (index `2`, left) |
 | :---: | :---: |
-| ![RTL Bottom Bar Home](doc/screenshots/bottom_bar_rtl_home.png) | ![RTL Bottom Bar Styles](doc/screenshots/bottom_bar_rtl_styles.png) |
+| ![RTL Bottom Bar Home](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/bottom_bar_rtl_home.png) | ![RTL Bottom Bar Styles](https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/bottom_bar_rtl_styles.png) |
 
 ### Responsive Mobile Layout (`390×844`)
 
 <p align="center">
-  <img src="doc/screenshots/mobile_overview.png" alt="Mobile Overview 390x844" width="280" />
+  <img src="https://raw.githubusercontent.com/Ankit342/ap_drawer/main/doc/screenshots/mobile_overview.png" alt="Mobile Overview 390x844" width="280" />
 </p>
 
 ---
@@ -133,15 +133,43 @@ Directionality(
 
 ### 5. Style Category Filtering (`ApDrawerStyleCategory`)
 
-**Now (`0.2.0`):** Every `ApDrawerStyle` exposes `.category` (`classic`, `threeD`, `motion`, `creative`) alongside `.label`, `.description`, `.recommendedMinScale`, and `.isOverlay` for building filterable galleries and pickers.
+**Now (`0.2.1`):** Every `ApDrawerStyle` exposes `.category` (`classic`, `threeD`, **`desktop`**, `motion`, `creative`, **`reveal`**) alongside `.label`, `.description`, `.recommendedMinScale`, and `.isOverlay` for building filterable galleries and pickers.
 
 ```dart
-final threeDStyles = ApDrawerStyle.values
-    .where((s) => s.category == ApDrawerStyleCategory.threeD)
-    .toList();
+final desktopStyles = ApDrawerStyle.values
+    .where((s) => s.category == ApDrawerStyleCategory.desktop)
+    .toList(); // 8 web, macOS, and Windows perspective styles
 ```
 
-### 6. Smooth 60/120 FPS & Reduced Motion
+### 6. Adaptive Desktop Rail, Keyboard Shortcut & Custom Registry (`v0.2.1`)
+
+```dart
+// Register your own reusable transition without forking ap_drawer
+class MyTiltAnimation extends ApDrawerCustomAnimation {
+  const MyTiltAnimation();
+  @override String get id => 'my_tilt';
+  @override String get label => 'My Tilt';
+  @override bool get isOverlay => false;
+}
+
+ApDrawerAnimationRegistry.instance.register(const MyTiltAnimation());
+
+// Pin a collapsible sidebar on wide screens (>= 1200 px) + Ctrl+B toggle
+ApScaffold(
+  enableDesktopRail: true,
+  desktopBreakpoint: 1200,
+  sidebarWidth: 260,
+  railWidth: 76,
+  toggleShortcut: const SingleActivator(LogicalKeyboardKey.keyB, control: true),
+  customAnimation: ApDrawerAnimationRegistry.instance.find('my_tilt'),
+  manageFocus: true, // set false for embedded previews
+  onTransitionProgress: (p) => debugPrint('Progress: ${(p * 100).round()}%'),
+  navItems: navItems,
+  body: const HomePage(),
+)
+```
+
+### 7. Smooth 60/120 FPS & Reduced Motion
 
 - `RepaintBoundary` isolation around page, menu, and bottom bar.
 - Cached page subtree inside `AnimatedBuilder` so the page doesn't rebuild per animation frame.
@@ -190,7 +218,7 @@ Or add manually in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  ap_drawer: ^0.2.0
+  ap_drawer: ^0.2.1
   material_ui: ^1.11.1
 ```
 
@@ -243,9 +271,9 @@ class HomePage extends StatelessWidget {
 }
 ```
 
-## 14 Transitions
+## 52 Transitions
 
-Set one with `style:` (for example `ApDrawerStyle.liquid`).
+Set one with `style:` (for example `ApDrawerStyle.macStage` or `ApDrawerStyle.windowsFluent`).
 
 | Style | Category | Kind | What it does |
 |---|---|---|---|
@@ -255,14 +283,52 @@ Set one with `style:` (for example `ApDrawerStyle.liquid`).
 | `cube` | 3D | Moves the page | Page and menu turn like two faces of a cube sharing one edge. |
 | `door` | 3D | Moves the page | Page swings open on a hinge. |
 | `fold` | 3D | Moves the page | Menu swings open as a single hinged sheet in perspective. |
+| `flip` | 3D | Moves the page | Menu flips smoothly around its vertical axis. |
+| `carousel` | 3D | Moves the page | Page and menu orbit like carousel panels. |
+| `hinge` | 3D | Moves the page | Menu swings into place from a top corner hinge. |
+| `bookOpen` | 3D | Moves the page | Deep 3D book-opening spread with spine shading. |
+| `rotate` | 3D | Moves the page | Menu fans smoothly into view with rotation. |
+| `swing` | 3D | Moves the page | Natural pendulum swing anchored to the drawer edge. |
+| `perspective` | 3D | Moves the page | Deep vanishing-point 3D tilt across the viewport. |
+| `pageTurn` | 3D | Moves the page | Curling corner page-turn illusion revealing menu. |
+| `macStage` | Desktop | Moves the page | macOS Stage Manager angled window beside the sidebar. |
+| `windowsFluent` | Desktop | Overlay | WinUI 3 translucent Fluent Mica floating panel. |
+| `webSplit` | Desktop | Moves the page | Desktop split-pane push without shrinking page height. |
+| `browserTab` | Desktop | Moves the page | Arc-style space card recedes while sidebar floats in. |
+| `dockZoom` | Desktop | Moves the page | Deep Z-perspective zoom recession with edge shadow. |
+| `aeroGlass` | Desktop | Moves the page | Layered translucent glass rim with dual-axis page tilt. |
+| `sidebarSlide` | Desktop | Moves the page | Flat Linear/Slack desktop sidebar glide push. |
+| `spotlightOverlay` | Desktop | Overlay | macOS Spotlight frosted floating panel with subtle scale. |
 | `float` | Motion | Moves the page | Page drifts away as a tilted card. |
 | `parallax` | Motion | Moves the page | Page pushes aside while the menu glides in behind more slowly. |
 | `stack` | Motion | Moves the page | Page becomes a card on top of a stacked deck. |
 | `pivot` | Motion | Moves the page | Page swings away around its bottom corner. |
+| `spring` | Motion | Moves the page | Crisp physics-inspired glide with soft settle. |
+| `zoomFade` | Motion | Moves the page | Menu zooms and fades in as page pulls back. |
+| `drop` | Motion | Overlay | Menu glides smoothly down from the top edge. |
+| `rise` | Motion | Overlay | Menu rises smoothly up from the bottom edge. |
+| `elastic` | Motion | Moves the page | Playful elastic glide that settles cleanly. |
+| `bounce` | Motion | Moves the page | Subtle tactile bounce settle on drawer arrival. |
+| `overshoot` | Motion | Moves the page | Slides slightly past target then snaps home. |
+| `depth` | Motion | Moves the page | Multi-layer Z-depth push with recessed shading. |
 | `glass` | Creative | Overlay | Frosted-glass panel blurs what is behind it. |
 | `liquid` | Creative | Overlay | Menu flows in with a liquid curved edge that settles flat. |
-| `reveal` | Creative | Overlay | Menu blooms open in a circle from the corner. |
-| `wipe` | Creative | Overlay | Menu is revealed by a diagonal mask sweeping across it. |
+| `glassReveal` | Creative | Overlay | Frosted translucent panel sweeps open cleanly. |
+| `wave` | Creative | Overlay | Animated sinusoidal wave edge sweeps across menu. |
+| `ripple` | Creative | Overlay | Expanding ripple ring unveils the menu overlay. |
+| `morph` | Creative | Overlay | Morphs smoothly from compact pill to full panel. |
+| `depthBlur` | Creative | Overlay | Progressive blur depth behind the drawer menu. |
+| `reveal` | Reveal | Overlay | Menu blooms open in a circle from the corner. |
+| `wipe` | Reveal | Overlay | Menu is revealed by a diagonal mask sweeping across it. |
+| `curtain` | Reveal | Overlay | Menu opens outward from the center like theater curtains. |
+| `shutter` | Reveal | Overlay | Multi-slat Venetian shutter reveal across the menu. |
+| `iris` | Reveal | Overlay | Circular aperture expands from the panel center. |
+| `splitReveal` | Reveal | Overlay | Menu expands symmetrically from its horizontal midline. |
+| `maskReveal` | Reveal | Overlay | Animated geometric diamond clip reveal. |
+| `circleExpand` | Reveal | Overlay | Circular expansion anchored at drawer edge. |
+| `diagonalReveal` | Reveal | Overlay | Corner-to-corner diagonal sweeping mask. |
+| `verticalReveal` | Reveal | Overlay | Smooth top-to-bottom rolling panel reveal. |
+| `scanline` | Reveal | Overlay | Progressive horizontal scanline bars reveal. |
 
 ## Building Blocks
 

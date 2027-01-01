@@ -7,7 +7,7 @@ import '../state/showcase_state.dart';
 import '../widgets/phone_preview.dart';
 import 'showcase_shell.dart';
 
-/// Filterable gallery with a live mobile phone preview for every drawer style.
+/// Filterable gallery with a live interactive phone preview for all 32 styles.
 class StylesScreen extends StatefulWidget {
   /// Creates the styles gallery screen.
   const StylesScreen({super.key});
@@ -19,6 +19,11 @@ class StylesScreen extends StatefulWidget {
 class _StylesScreenState extends State<StylesScreen> {
   ApDrawerStyleCategory? _category;
   String _query = '';
+  final Map<ApDrawerStyle, GlobalKey<PhonePreviewState>> _previewKeys =
+      <ApDrawerStyle, GlobalKey<PhonePreviewState>>{};
+
+  GlobalKey<PhonePreviewState> _keyFor(ApDrawerStyle style) =>
+      _previewKeys.putIfAbsent(style, GlobalKey<PhonePreviewState>.new);
 
   List<ApDrawerStyle> get _filtered {
     final q = _query.trim().toLowerCase();
@@ -50,7 +55,7 @@ class _StylesScreenState extends State<StylesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    '14 Live Menu Previews',
+                    '${ApDrawerStyle.values.length} Live Interactive Menu Previews',
                     style: theme.textStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
@@ -59,7 +64,7 @@ class _StylesScreenState extends State<StylesScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Tap or edge-swipe inside any phone below to test its animation live, then apply it to the real site menubar.',
+                    'Every phone is a live mini-app: tap Play, tap the menu/card, switch tabs inside, or apply directly to the site menubar.',
                     style: theme.textStyle(
                       fontSize: 14,
                       color: theme.mutedTextColor,
@@ -92,7 +97,9 @@ class _StylesScreenState extends State<StylesScreen> {
                       ),
                       for (final cat in ApDrawerStyleCategory.values)
                         ChoiceChip(
-                          label: Text(cat.label),
+                          label: Text(
+                            '${cat.label} (${ApDrawerStyle.values.where((s) => s.category == cat).length})',
+                          ),
                           selected: _category == cat,
                           onSelected: (_) => setState(() => _category = cat),
                         ),
@@ -120,12 +127,13 @@ class _StylesScreenState extends State<StylesScreen> {
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 290,
-                          childAspectRatio: 0.43,
+                          childAspectRatio: 0.42,
                           crossAxisSpacing: 16,
                           mainAxisSpacing: 20,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final style = styles[index];
+                      final previewKey = _keyFor(style);
                       return ValueListenableBuilder<ApDrawerStyle>(
                         valueListenable: c.styles,
                         builder: (context, current, _) {
@@ -146,6 +154,7 @@ class _StylesScreenState extends State<StylesScreen> {
                               children: <Widget>[
                                 Expanded(
                                   child: PhonePreview(
+                                    key: previewKey,
                                     style: style,
                                     direction: c.direction,
                                     dragThreshold: c.dragThreshold,
@@ -159,8 +168,10 @@ class _StylesScreenState extends State<StylesScreen> {
                                     Expanded(
                                       child: Text(
                                         style.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: theme.textStyle(
-                                          fontSize: 14,
+                                          fontSize: 13.5,
                                           fontWeight: FontWeight.w700,
                                           color: theme.textColor,
                                         ),
@@ -201,24 +212,37 @@ class _StylesScreenState extends State<StylesScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: active
-                                      ? FilledButton.icon(
-                                          onPressed: () =>
-                                              ApDrawerShell.maybeOf(context)
-                                                  ?.openDrawer(),
-                                          icon: const Icon(
-                                            Icons.check_rounded,
-                                            size: 16,
-                                          ),
-                                          label: const Text('Active · Open'),
-                                        )
-                                      : OutlinedButton(
-                                          onPressed: () =>
-                                              c.styles.select(style),
-                                          child: const Text('Use on Site'),
+                                Row(
+                                  children: <Widget>[
+                                    OutlinedButton(
+                                      onPressed: () => previewKey.currentState
+                                          ?.toggleDrawer(),
+                                      style: OutlinedButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
                                         ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.play_arrow_rounded,
+                                        size: 18,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: active
+                                          ? FilledButton(
+                                              onPressed: () =>
+                                                  ApDrawerShell.maybeOf(context)
+                                                      ?.openDrawer(),
+                                              child: const Text('Open Site'),
+                                            )
+                                          : OutlinedButton(
+                                              onPressed: () =>
+                                                  c.styles.select(style),
+                                              child: const Text('Use'),
+                                            ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),

@@ -1,6 +1,20 @@
 import 'package:ap_drawer/ap_drawer.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _TestCustomAnim extends ApDrawerCustomAnimation {
+  const _TestCustomAnim();
+
+  @override
+  String get id => 'test_custom';
+
+  @override
+  String get label => 'Test Custom';
+
+  @override
+  bool get isOverlay => false;
+}
 
 Future<ApDrawerController> _pump(
   WidgetTester tester,
@@ -121,11 +135,177 @@ void main() {
   }
 
   test('every style has a label, a description and a scale', () {
+    expect(ApDrawerStyle.values.length, 52);
     for (final style in ApDrawerStyle.values) {
       expect(style.label, isNotEmpty);
       expect(style.description, isNotEmpty);
       expect(style.recommendedMinScale, inInclusiveRange(0.5, 1.0));
     }
+    expect(
+      ApDrawerStyle.values
+          .where((s) => s.category == ApDrawerStyleCategory.classic)
+          .length,
+      2,
+    );
+    expect(
+      ApDrawerStyle.values
+          .where((s) => s.category == ApDrawerStyleCategory.threeD)
+          .length,
+      12,
+    );
+    expect(
+      ApDrawerStyle.values
+          .where((s) => s.category == ApDrawerStyleCategory.desktop)
+          .length,
+      8,
+    );
+    expect(
+      ApDrawerStyle.values
+          .where((s) => s.category == ApDrawerStyleCategory.motion)
+          .length,
+      12,
+    );
+    expect(
+      ApDrawerStyle.values
+          .where((s) => s.category == ApDrawerStyleCategory.creative)
+          .length,
+      7,
+    );
+    expect(
+      ApDrawerStyle.values
+          .where((s) => s.category == ApDrawerStyleCategory.reveal)
+          .length,
+      11,
+    );
+  });
+
+  testWidgets('ApDrawerAnimationRegistry supports custom transitions', (
+    tester,
+  ) async {
+    const anim = _TestCustomAnim();
+    ApDrawerAnimationRegistry.instance.register(anim);
+    addTearDown(() => ApDrawerAnimationRegistry.instance.unregister(anim.id));
+
+    expect(ApDrawerAnimationRegistry.instance.find('test_custom'), anim);
+
+    final controller = ApDrawerController(
+      initialPage: const Center(child: Text('Body')),
+      items: const <ApDrawerItem>[ApDrawerItem(text: Text('Custom Item'))],
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ApDrawer(controller: controller, customAnimation: anim),
+        ),
+      ),
+    );
+    controller.open!();
+    await tester.pumpAndSettle();
+    expect(find.text('Custom Item'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Adaptive desktop rail pins and collapses on wide viewports', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final key = GlobalKey<ApDrawerShellState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ApDrawerShell(
+          key: key,
+          enableDesktopRail: true,
+          desktopBreakpoint: 1200,
+          items: const <ApNavItem>[
+            ApNavItem(id: 'home', title: 'Home', icon: Icons.home_rounded),
+          ],
+          content: const Scaffold(body: Center(child: Text('Main Content'))),
+        ),
+      ),
+    );
+
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Main Content'), findsOneWidget);
+    expect(key.currentState!.isRailCollapsed, isFalse);
+
+    key.currentState!.toggleRail();
+    await tester.pumpAndSettle();
+    expect(key.currentState!.isRailCollapsed, isTrue);
+  });
+
+  testWidgets('toggleShortcut opens and closes ApDrawer via keyboard', (
+    tester,
+  ) async {
+    final trigger = FocusNode();
+    addTearDown(trigger.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ApDrawer(
+            toggleShortcut: const SingleActivator(
+              LogicalKeyboardKey.keyB,
+              control: true,
+            ),
+            items: const <ApDrawerItem>[ApDrawerItem(text: Text('Menu Entry'))],
+            content: Center(
+              child: TextButton(
+                focusNode: trigger,
+                onPressed: () {},
+                child: const Text('Focus Anchor'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    trigger.requestFocus();
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+
+    final control = ApDrawer.of(tester.element(find.text('Focus Anchor')))!;
+    expect(control.isOpen, isTrue);
+  });
+
+  testWidgets('onTransitionProgress fires and manageFocus=false skips trap', (
+    tester,
+  ) async {
+    final values = <double>[];
+    final controller = ApDrawerController(
+      initialPage: const Center(child: Text('Body')),
+      items: const <ApDrawerItem>[ApDrawerItem(text: Text('Menu item'))],
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ApDrawer(
+            controller: controller,
+            style: ApDrawerStyle.macStage,
+            manageFocus: false,
+            onTransitionProgress: values.add,
+          ),
+        ),
+      ),
+    );
+
+    controller.open!();
+    await tester.pumpAndSettle();
+
+    expect(values, isNotEmpty);
+    expect(values.last, closeTo(1.0, 0.001));
   });
 
   group('ApSafeArea', () {

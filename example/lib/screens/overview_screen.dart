@@ -17,9 +17,9 @@ class OverviewScreen extends StatelessWidget {
 
   static const List<ApDrawerStyle> _featured = <ApDrawerStyle>[
     ApDrawerStyle.cube,
+    ApDrawerStyle.macStage,
+    ApDrawerStyle.windowsFluent,
     ApDrawerStyle.fold,
-    ApDrawerStyle.liquid,
-    ApDrawerStyle.glass,
   ];
 
   @override
@@ -45,7 +45,7 @@ class OverviewScreen extends StatelessWidget {
               TextButton.icon(
                 onPressed: () => goTo(context, Destination.styles),
                 icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                label: const Text('View all 14'),
+                label: const Text('View all 52'),
               ),
             ],
           ),
@@ -77,7 +77,7 @@ class OverviewScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 36),
-          const ApSectionTitle(title: 'What shipped in v0.2.0'),
+          const ApSectionTitle(title: 'What shipped in v0.2.1'),
           const SizedBox(height: 14),
           _HighlightsGrid(wide: wide, theme: theme),
         ],
@@ -126,7 +126,7 @@ class _HeroSection extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'v0.2.0 · 14 Transitions · RTL · Keyboard A11y',
+                  'v0.2.1 · 52 Transitions · Desktop Rail · Registry · Ctrl+B',
                   style: theme.textStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -150,7 +150,7 @@ class _HeroSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          'Showcase your app menu with 14 GPU-friendly transitions, custom drag thresholds, focus-trapped Escape handling, RTL-mirrored bottom bar indicators, and decoupled material_ui support.',
+          'Showcase your app menu with 52 GPU-friendly transitions across Classic, 3D, Desktop/Web/Win/Mac, Motion, Creative, and Reveal—plus an adaptive desktop rail, custom animation registry, Ctrl+B shortcut, and RTL-aligned bottom bar.',
           style: theme.textStyle(
             fontSize: 15,
             color: theme.mutedTextColor,
@@ -170,7 +170,7 @@ class _HeroSection extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => goTo(context, Destination.styles),
               icon: const Icon(Icons.auto_awesome_motion_rounded),
-              label: const Text('Explore 14 Styles'),
+              label: const Text('Explore 52 Styles'),
             ),
             TextButton.icon(
               onPressed: () => goTo(context, Destination.playground),
@@ -239,11 +239,11 @@ class _MetricsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items = <(String, String)>[
-      ('14', 'Drawer styles'),
-      ('60/120', 'FPS tuned'),
-      ('RTL/LTR', 'Aligned bar'),
-      ('A11y', 'Focus & Esc'),
-      ('Android/iOS/Web', 'Cross-platform'),
+      ('52', 'Drawer styles'),
+      ('8', 'Desktop/Web FX'),
+      ('Rail', 'Adaptive sidebar'),
+      ('Ctrl+B', 'Toggle hotkey'),
+      ('Registry', 'Custom plugins'),
     ];
     return Wrap(
       spacing: 12,

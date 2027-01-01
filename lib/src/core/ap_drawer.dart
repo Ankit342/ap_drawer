@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../style/ap_drawer_animation_registry.dart';
 import 'ap_drawer_controller.dart';
 import 'ap_drawer_item.dart';
 
@@ -79,6 +80,120 @@ enum ApDrawerStyle {
   /// page does not move.
   wipe,
 
+  /// Menu flips smoothly around its vertical axis like a rotating card face.
+  flip,
+
+  /// Page and menu orbit smoothly like adjacent carousel panels.
+  carousel,
+
+  /// Menu swings into place from a top-corner hinge with depth shading.
+  hinge,
+
+  /// Deep 3D perspective book-opening spread with soft spine shading.
+  bookOpen,
+
+  /// macOS Stage Manager inspired angled page card beside the sidebar.
+  macStage,
+
+  /// Windows Fluent Mica translucent overlay panel with subtle crisp border.
+  windowsFluent,
+
+  /// Desktop web split-pane push that shifts the page without shrinking height.
+  webSplit,
+
+  /// Arc/Safari browser space card recedes while sidebar floats in.
+  browserTab,
+
+  /// Deep Z-perspective zoom recession with soft depth shading.
+  dockZoom,
+
+  /// Layered translucent Aero Glass panel with subtle dual-axis page tilt.
+  aeroGlass,
+
+  /// Physics-inspired spring glide with natural settle.
+  spring,
+
+  /// Menu scales and fades smoothly into view while the page pulls back.
+  zoomFade,
+
+  /// Overlay menu glides smoothly downward from the top edge.
+  drop,
+
+  /// Overlay menu rises smoothly upward from the bottom edge.
+  rise,
+
+  /// Overlay menu parts outward from the center like theater curtains.
+  curtain,
+
+  /// Multi-slat horizontal Venetian shutter reveal across the menu.
+  shutter,
+
+  /// Circular iris aperture expanding from the center of the panel.
+  iris,
+
+  /// Menu reveals symmetrically upward and downward from its horizontal midline.
+  splitReveal,
+
+  /// Menu fans smoothly into view with rotation.
+  rotate,
+
+  /// Natural pendulum swing anchored to the drawer edge.
+  swing,
+
+  /// Deep vanishing-point 3D tilt across the viewport.
+  perspective,
+
+  /// Curling corner page-turn illusion revealing the menu.
+  pageTurn,
+
+  /// Flat Linear/Slack desktop sidebar glide push.
+  sidebarSlide,
+
+  /// macOS Spotlight frosted floating panel with subtle scale.
+  spotlightOverlay,
+
+  /// Playful elastic glide that settles cleanly.
+  elastic,
+
+  /// Subtle tactile bounce settle on drawer arrival.
+  bounce,
+
+  /// Slides slightly past target then snaps home.
+  overshoot,
+
+  /// Multi-layer Z-depth push with recessed shading.
+  depth,
+
+  /// Frosted translucent panel sweeps open cleanly.
+  glassReveal,
+
+  /// Animated sinusoidal wave edge sweeps across the menu.
+  wave,
+
+  /// Expanding ripple ring unveils the menu overlay.
+  ripple,
+
+  /// Morphs smoothly from a compact pill into a full panel.
+  morph,
+
+  /// Progressive blur depth behind the drawer menu.
+  depthBlur,
+
+  /// Animated geometric diamond clip reveal.
+  maskReveal,
+
+  /// Circular expansion anchored at the drawer edge.
+  circleExpand,
+
+  /// Corner-to-corner diagonal sweeping mask.
+  diagonalReveal,
+
+  /// Smooth top-to-bottom rolling panel reveal.
+  verticalReveal,
+
+  /// Progressive horizontal scanline bars reveal.
+  scanline,
+
   /// Classic side panel over a dimmed page. The page does not move.
   none,
 }
@@ -129,6 +244,10 @@ class ApDrawer extends StatefulWidget {
     this.slideCurve = Curves.easeInOutCubic,
     this.scaleCurve = Curves.easeInOutBack,
     this.onDrawerChanged,
+    this.onTransitionProgress,
+    this.manageFocus = true,
+    this.customAnimation,
+    this.toggleShortcut,
     this.semanticLabel,
     this.shadowColor = const Color(0x80FFFFFF),
     this.footerPinned = false,
@@ -217,6 +336,27 @@ class ApDrawer extends StatefulWidget {
 
   /// Called when the drawer starts targeting a different open state.
   final ValueChanged<bool>? onDrawerChanged;
+
+  /// Called on every animation tick with normalized progress (`0.0` to `1.0`).
+  ///
+  /// Useful for synchronizing parallax headers, icons, or custom effects.
+  final ValueChanged<double>? onTransitionProgress;
+
+  /// Whether opening moves keyboard focus into the menu, traps Tab, handles
+  /// Escape, and restores focus to the trigger control on close.
+  ///
+  /// Set to `false` for embedded miniature previews so they do not steal
+  /// keyboard focus from the host page.
+  final bool manageFocus;
+
+  /// Optional pluggable transition from [ApDrawerAnimationRegistry] or your
+  /// own [ApDrawerCustomAnimation] subclass. Overrides [style] when non-null.
+  final ApDrawerCustomAnimation? customAnimation;
+
+  /// Optional keyboard shortcut to toggle the drawer (for example
+  /// `const SingleActivator(LogicalKeyboardKey.keyB, control: true)` or
+  /// `const SingleActivator(LogicalKeyboardKey.keyB, meta: true)`).
+  final ShortcutActivator? toggleShortcut;
 
   /// Accessibility label applied to the drawer menu while it is visible.
   final String? semanticLabel;
@@ -311,10 +451,10 @@ class _ApDrawerState extends State<ApDrawer>
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      duration: widget.animationDuration,
-      vsync: this,
-    )..addStatusListener(_handleStatus);
+    _animationController =
+        AnimationController(duration: widget.animationDuration, vsync: this)
+          ..addStatusListener(_handleStatus)
+          ..addListener(_notifyProgress);
     _configureAnimations();
     _attachController(widget.controller);
   }
@@ -343,11 +483,16 @@ class _ApDrawerState extends State<ApDrawer>
     }
   }
 
+  void _notifyProgress() {
+    widget.onTransitionProgress?.call(_animationController.value);
+  }
+
   /// Remembers the focused widget and moves keyboard focus into the menu.
   void _moveFocusIntoMenu() {
+    if (!widget.manageFocus) return;
     _returnFocus = FocusManager.instance.primaryFocus;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _menuOpened) {
+      if (mounted && _menuOpened && widget.manageFocus) {
         _menuScope.requestFocus();
       }
     });
@@ -355,6 +500,7 @@ class _ApDrawerState extends State<ApDrawer>
 
   /// Gives focus back to whatever had it before the drawer opened.
   void _restoreFocus() {
+    if (!widget.manageFocus) return;
     final node = _returnFocus;
     _returnFocus = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -513,34 +659,57 @@ class _ApDrawerState extends State<ApDrawer>
   }
 
   /// Styles where a panel is laid over a page that stays in place.
-  bool get _isOverlay => switch (widget.style) {
-    ApDrawerStyle.none ||
-    ApDrawerStyle.glass ||
-    ApDrawerStyle.reveal ||
-    ApDrawerStyle.liquid ||
-    ApDrawerStyle.wipe => true,
-    _ => false,
-  };
+  bool get _isOverlay {
+    final custom = widget.customAnimation;
+    if (custom != null) return custom.isOverlay;
+    return switch (widget.style) {
+      ApDrawerStyle.none ||
+      ApDrawerStyle.glass ||
+      ApDrawerStyle.glassReveal ||
+      ApDrawerStyle.windowsFluent ||
+      ApDrawerStyle.spotlightOverlay ||
+      ApDrawerStyle.reveal ||
+      ApDrawerStyle.liquid ||
+      ApDrawerStyle.wave ||
+      ApDrawerStyle.ripple ||
+      ApDrawerStyle.morph ||
+      ApDrawerStyle.depthBlur ||
+      ApDrawerStyle.wipe ||
+      ApDrawerStyle.drop ||
+      ApDrawerStyle.rise ||
+      ApDrawerStyle.curtain ||
+      ApDrawerStyle.shutter ||
+      ApDrawerStyle.iris ||
+      ApDrawerStyle.splitReveal ||
+      ApDrawerStyle.maskReveal ||
+      ApDrawerStyle.circleExpand ||
+      ApDrawerStyle.diagonalReveal ||
+      ApDrawerStyle.verticalReveal ||
+      ApDrawerStyle.scanline => true,
+      _ => false,
+    };
+  }
 
   Alignment _contentAlignment(bool opensFromLeft) {
     switch (widget.style) {
-      case ApDrawerStyle.slide:
-      case ApDrawerStyle.parallax:
-      case ApDrawerStyle.stack:
-      case ApDrawerStyle.none:
-      case ApDrawerStyle.glass:
-      case ApDrawerStyle.reveal:
-      case ApDrawerStyle.liquid:
-      case ApDrawerStyle.wipe:
-      case ApDrawerStyle.fold:
-        return Alignment.center;
       case ApDrawerStyle.pivot:
         return opensFromLeft ? Alignment.bottomLeft : Alignment.bottomRight;
       case ApDrawerStyle.tilt:
       case ApDrawerStyle.cube:
       case ApDrawerStyle.door:
       case ApDrawerStyle.float:
+      case ApDrawerStyle.macStage:
+      case ApDrawerStyle.browserTab:
+      case ApDrawerStyle.dockZoom:
+      case ApDrawerStyle.aeroGlass:
+      case ApDrawerStyle.carousel:
+      case ApDrawerStyle.bookOpen:
+      case ApDrawerStyle.perspective:
+      case ApDrawerStyle.pageTurn:
+      case ApDrawerStyle.depth:
         return opensFromLeft ? Alignment.centerLeft : Alignment.centerRight;
+      default:
+        return Alignment.center;
     }
   }
 
@@ -551,6 +720,20 @@ class _ApDrawerState extends State<ApDrawer>
     required double sign,
   }) {
     final p = progress;
+    final custom = widget.customAnimation;
+    if (custom != null) {
+      return custom.buildPageTransform(
+        ApDrawerAnimationContext(
+          progress: p,
+          scale: scale,
+          drawerWidth: drawerPixelWidth,
+          screenWidth: MediaQuery.sizeOf(context).width,
+          opensFromLeft: sign > 0,
+          perspective: widget.perspective,
+        ),
+      );
+    }
+
     if (widget.style == ApDrawerStyle.fold) {
       // The page follows the visible width of the folding menu exactly.
       return Matrix4.translationValues(
@@ -560,11 +743,44 @@ class _ApDrawerState extends State<ApDrawer>
       );
     }
 
+    if (widget.style == ApDrawerStyle.webSplit ||
+        widget.style == ApDrawerStyle.sidebarSlide) {
+      // Pure horizontal split-pane push: page keeps full vertical height.
+      return Matrix4.translationValues(sign * drawerPixelWidth * p, 0, 0);
+    }
+
     final dx = sign * drawerPixelWidth * p;
+
+    if (widget.style == ApDrawerStyle.spring ||
+        widget.style == ApDrawerStyle.overshoot) {
+      final eased = Curves.easeOutBack.transform(p.clamp(0.0, 1.0));
+      return Matrix4.identity()
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(sign * drawerPixelWidth * eased, 0, 0, 1);
+    }
+
+    if (widget.style == ApDrawerStyle.elastic) {
+      final eased = Curves.elasticOut.transform(p.clamp(0.0, 1.0));
+      return Matrix4.identity()
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(sign * drawerPixelWidth * eased, 0, 0, 1);
+    }
+
+    if (widget.style == ApDrawerStyle.bounce) {
+      final eased = Curves.bounceOut.transform(p.clamp(0.0, 1.0));
+      return Matrix4.identity()
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(sign * drawerPixelWidth * eased, 0, 0, 1);
+    }
 
     if (widget.style == ApDrawerStyle.slide ||
         widget.style == ApDrawerStyle.parallax ||
         widget.style == ApDrawerStyle.stack ||
+        widget.style == ApDrawerStyle.flip ||
+        widget.style == ApDrawerStyle.hinge ||
+        widget.style == ApDrawerStyle.rotate ||
+        widget.style == ApDrawerStyle.swing ||
+        widget.style == ApDrawerStyle.zoomFade ||
         _isOverlay) {
       return Matrix4.identity()
         ..scaleByDouble(scale, scale, 1, 1)
@@ -582,21 +798,9 @@ class _ApDrawerState extends State<ApDrawer>
 
     final rotation = Matrix4.identity();
     switch (widget.style) {
-      case ApDrawerStyle.slide:
-      case ApDrawerStyle.parallax:
-      case ApDrawerStyle.stack:
-      case ApDrawerStyle.pivot:
-      case ApDrawerStyle.none:
-      case ApDrawerStyle.glass:
-      case ApDrawerStyle.reveal:
-      case ApDrawerStyle.liquid:
-      case ApDrawerStyle.wipe:
-      case ApDrawerStyle.fold:
-        break;
       case ApDrawerStyle.tilt:
         rotation.rotateY(hinge * 0.5 * p);
       case ApDrawerStyle.cube:
-        // The far side of the page recedes, so the shared edge stays nearest.
         rotation.rotateY(hinge * _cubeAngle * p);
       case ApDrawerStyle.door:
         rotation.rotateY(hinge * 0.9 * p);
@@ -604,11 +808,55 @@ class _ApDrawerState extends State<ApDrawer>
         rotation
           ..rotateZ(hinge * 0.06 * p)
           ..rotateY(hinge * 0.3 * p);
+      case ApDrawerStyle.carousel:
+        rotation.rotateY(hinge * 0.62 * p);
+      case ApDrawerStyle.bookOpen:
+        rotation.rotateY(hinge * 0.42 * p);
+      case ApDrawerStyle.macStage:
+        // Subtle macOS Stage Manager angled window card.
+        rotation
+          ..rotateY(hinge * 0.38 * p)
+          ..rotateX(0.03 * p);
+      case ApDrawerStyle.browserTab:
+        rotation.rotateY(hinge * 0.22 * p);
+      case ApDrawerStyle.dockZoom:
+        rotation.rotateY(hinge * 0.14 * p);
+      case ApDrawerStyle.aeroGlass:
+        rotation
+          ..rotateY(hinge * 0.28 * p)
+          ..rotateX(-0.04 * p);
+      case ApDrawerStyle.perspective:
+        rotation
+          ..rotateY(hinge * 0.72 * p)
+          ..rotateX(0.05 * p);
+      case ApDrawerStyle.pageTurn:
+        rotation
+          ..rotateY(hinge * 0.56 * p)
+          ..rotateZ(-hinge * 0.04 * p);
+      case ApDrawerStyle.depth:
+        rotation.rotateY(hinge * 0.18 * p);
+      default:
+        break;
     }
 
-    final perspective = Matrix4.identity()..setEntry(3, 2, widget.perspective);
+    final perspFactor =
+        widget.style == ApDrawerStyle.dockZoom ||
+            widget.style == ApDrawerStyle.perspective
+        ? widget.perspective * 2.0
+        : widget.style == ApDrawerStyle.macStage ||
+              widget.style == ApDrawerStyle.bookOpen ||
+              widget.style == ApDrawerStyle.pageTurn ||
+              widget.style == ApDrawerStyle.depth
+        ? widget.perspective * 1.4
+        : widget.perspective;
+    final perspective = Matrix4.identity()..setEntry(3, 2, perspFactor);
+    final tx = widget.style == ApDrawerStyle.macStage
+        ? dx * 0.92
+        : widget.style == ApDrawerStyle.dockZoom
+        ? dx * 0.78
+        : dx;
 
-    return Matrix4.translationValues(dx, 0, 0)
+    return Matrix4.translationValues(tx, 0, 0)
         .multiplied(perspective)
         .multiplied(rotation)
         .multiplied(Matrix4.diagonal3Values(scale, scale, 1));
@@ -617,7 +865,7 @@ class _ApDrawerState extends State<ApDrawer>
   @override
   Widget build(BuildContext context) {
     final cachedPage = ExcludeFocus(
-      excluding: _menuOpened && widget.disableContentTap,
+      excluding: widget.manageFocus && _menuOpened && widget.disableContentTap,
       child: RepaintBoundary(
         child:
             widget.controller?.page ??
@@ -638,8 +886,10 @@ class _ApDrawerState extends State<ApDrawer>
           final page = pageChild ?? const SizedBox.shrink();
           return CallbackShortcuts(
             bindings: <ShortcutActivator, VoidCallback>{
-              if (_menuOpened)
+              if (widget.manageFocus && _menuOpened)
                 const SingleActivator(LogicalKeyboardKey.escape): close,
+              if (widget.manageFocus && widget.toggleShortcut != null)
+                widget.toggleShortcut!: toggle,
             },
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
@@ -681,44 +931,46 @@ class _ApDrawerState extends State<ApDrawer>
   }
 
   Widget _buildMenu(bool opensFromLeft) {
-    return ExcludeFocus(
-      excluding: !_menuOpened,
-      child: FocusScope(
-        node: _menuScope,
-        child: ExcludeSemantics(
-          excluding: _animationController.value == 0,
-          child: IgnorePointer(
-            ignoring: !_menuOpened && !_isDraggingMenu,
-            child: Semantics(
-              container: true,
-              label: widget.semanticLabel ?? 'Navigation menu',
-              child: _ApDrawerMenu(
-                animateItems:
-                    widget.animateItems && widget.style != ApDrawerStyle.none,
-                perspective: widget.perspective,
-                progress: _isOverlay || widget.style == ApDrawerStyle.fold
-                    ? _translationProgress
-                    : _animationController.value,
-                backdropColor: widget.backdropColor,
-                scale: _currentScale,
-                panelRadius: math.min(_borderRadius, 24.0),
-                style: widget.style,
-                centerScrollableItems: widget.centerScrollableItems,
-                decoration: widget.decoration,
-                footer: widget.footer,
-                footerPinned: widget.footerPinned,
-                headerPinned: widget.headerPinned,
-                header: widget.header,
-                items: _getDrawerItems(),
-                opensFromLeft: opensFromLeft,
-                padding: widget.menuPadding,
-                scrollable: widget.scrollable,
-                widthFactor: _drawerWidth,
-              ),
-            ),
+    final menu = ExcludeSemantics(
+      excluding: _animationController.value == 0,
+      child: IgnorePointer(
+        ignoring: !_menuOpened && !_isDraggingMenu,
+        child: Semantics(
+          container: true,
+          label: widget.semanticLabel ?? 'Navigation menu',
+          child: _ApDrawerMenu(
+            animateItems:
+                widget.animateItems && widget.style != ApDrawerStyle.none,
+            perspective: widget.perspective,
+            progress: _isOverlay || widget.style == ApDrawerStyle.fold
+                ? _translationProgress
+                : _animationController.value,
+            backdropColor: widget.backdropColor,
+            scale: _currentScale,
+            panelRadius: math.min(_borderRadius, 24.0),
+            style: widget.style,
+            customAnimation: widget.customAnimation,
+            centerScrollableItems: widget.centerScrollableItems,
+            decoration: widget.decoration,
+            footer: widget.footer,
+            footerPinned: widget.footerPinned,
+            headerPinned: widget.headerPinned,
+            header: widget.header,
+            items: _getDrawerItems(),
+            opensFromLeft: opensFromLeft,
+            padding: widget.menuPadding,
+            scrollable: widget.scrollable,
+            widthFactor: _drawerWidth,
           ),
         ),
       ),
+    );
+    if (!widget.manageFocus) {
+      return ExcludeFocus(child: menu);
+    }
+    return ExcludeFocus(
+      excluding: !_menuOpened,
+      child: FocusScope(node: _menuScope, child: menu),
     );
   }
 
@@ -771,7 +1023,17 @@ class _ApDrawerState extends State<ApDrawer>
         widget.style == ApDrawerStyle.parallax ||
         widget.style == ApDrawerStyle.stack ||
         widget.style == ApDrawerStyle.pivot ||
-        widget.style == ApDrawerStyle.fold;
+        widget.style == ApDrawerStyle.fold ||
+        widget.style == ApDrawerStyle.macStage ||
+        widget.style == ApDrawerStyle.webSplit ||
+        widget.style == ApDrawerStyle.sidebarSlide ||
+        widget.style == ApDrawerStyle.browserTab ||
+        widget.style == ApDrawerStyle.dockZoom ||
+        widget.style == ApDrawerStyle.aeroGlass ||
+        widget.style == ApDrawerStyle.bookOpen ||
+        widget.style == ApDrawerStyle.perspective ||
+        widget.style == ApDrawerStyle.pageTurn ||
+        widget.style == ApDrawerStyle.depth;
     final radius = _radiusAnimation.value ?? BorderRadius.zero;
 
     Widget pageCard = ClipRRect(
@@ -866,9 +1128,13 @@ class _ApDrawerState extends State<ApDrawer>
     );
     final scrimAlpha = switch (widget.style) {
       ApDrawerStyle.glass => 0.16,
-      ApDrawerStyle.reveal => 0.32,
-      ApDrawerStyle.liquid => 0.3,
-      ApDrawerStyle.wipe => 0.3,
+      ApDrawerStyle.windowsFluent => 0.22,
+      ApDrawerStyle.reveal || ApDrawerStyle.iris => 0.32,
+      ApDrawerStyle.liquid || ApDrawerStyle.wipe => 0.3,
+      ApDrawerStyle.curtain ||
+      ApDrawerStyle.shutter ||
+      ApDrawerStyle.splitReveal => 0.28,
+      ApDrawerStyle.drop || ApDrawerStyle.rise => 0.34,
       _ => 0.4,
     };
 
@@ -924,12 +1190,15 @@ class _ApDrawerMenu extends StatelessWidget {
     required this.scrollable,
     required this.style,
     required this.widthFactor,
+    this.customAnimation,
     this.header,
     this.footer,
     this.decoration,
     this.padding,
     this.backdropColor,
   });
+
+  final ApDrawerCustomAnimation? customAnimation;
 
   final Color? backdropColor;
   final Widget? header;
@@ -984,14 +1253,51 @@ class _ApDrawerMenu extends StatelessWidget {
   }
 
   bool get _overlay =>
-      style == ApDrawerStyle.none ||
-      style == ApDrawerStyle.glass ||
-      style == ApDrawerStyle.reveal ||
-      style == ApDrawerStyle.liquid ||
-      style == ApDrawerStyle.wipe;
+      customAnimation?.isOverlay ??
+      (style == ApDrawerStyle.none ||
+          style == ApDrawerStyle.glass ||
+          style == ApDrawerStyle.glassReveal ||
+          style == ApDrawerStyle.windowsFluent ||
+          style == ApDrawerStyle.spotlightOverlay ||
+          style == ApDrawerStyle.reveal ||
+          style == ApDrawerStyle.liquid ||
+          style == ApDrawerStyle.wave ||
+          style == ApDrawerStyle.ripple ||
+          style == ApDrawerStyle.morph ||
+          style == ApDrawerStyle.depthBlur ||
+          style == ApDrawerStyle.wipe ||
+          style == ApDrawerStyle.drop ||
+          style == ApDrawerStyle.rise ||
+          style == ApDrawerStyle.curtain ||
+          style == ApDrawerStyle.shutter ||
+          style == ApDrawerStyle.iris ||
+          style == ApDrawerStyle.splitReveal ||
+          style == ApDrawerStyle.maskReveal ||
+          style == ApDrawerStyle.circleExpand ||
+          style == ApDrawerStyle.diagonalReveal ||
+          style == ApDrawerStyle.verticalReveal ||
+          style == ApDrawerStyle.scanline);
 
-  Widget _wrapPanel(Widget panel, double menuWidth) {
-    if (style == ApDrawerStyle.slide || style == ApDrawerStyle.stack) {
+  Widget _wrapPanel(BuildContext context, Widget panel, double menuWidth) {
+    final custom = customAnimation;
+    if (custom != null) {
+      return custom.buildMenu(
+        context,
+        ApDrawerAnimationContext(
+          progress: progress,
+          scale: scale,
+          drawerWidth: menuWidth,
+          screenWidth: widthFactor > 0 ? menuWidth / widthFactor : menuWidth,
+          opensFromLeft: opensFromLeft,
+          perspective: perspective,
+        ),
+        panel,
+      );
+    }
+    if (style == ApDrawerStyle.slide ||
+        style == ApDrawerStyle.stack ||
+        style == ApDrawerStyle.webSplit ||
+        style == ApDrawerStyle.sidebarSlide) {
       return panel;
     }
 
@@ -999,7 +1305,6 @@ class _ApDrawerMenu extends StatelessWidget {
     final inv = 1 - p;
 
     if (style == ApDrawerStyle.parallax) {
-      // The menu travels slower than the page, which sells the depth.
       return Transform.translate(
         offset: Offset(-_sign * menuWidth * 0.35 * inv, 0),
         child: panel,
@@ -1007,7 +1312,6 @@ class _ApDrawerMenu extends StatelessWidget {
     }
 
     if (style == ApDrawerStyle.cube) {
-      // The inner edge travels with the page, and the face unfolds around it.
       final m = Matrix4.translationValues(-_sign * menuWidth * inv, 0, 0)
           .multiplied(Matrix4.identity()..setEntry(3, 2, perspective))
           .multiplied(Matrix4.identity()..rotateY(_sign * _cubeAngle * inv))
@@ -1028,11 +1332,205 @@ class _ApDrawerMenu extends StatelessWidget {
       );
     }
 
+    if (style == ApDrawerStyle.flip) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, perspective * 1.4)
+        ..rotateY(-_sign * (math.pi / 2) * inv);
+      return Opacity(
+        opacity: (p * 2.2).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: opensFromLeft
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          transform: m,
+          child: panel,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.carousel) {
+      final m = Matrix4.translationValues(-_sign * menuWidth * 0.4 * inv, 0, 0)
+          .multiplied(Matrix4.identity()..setEntry(3, 2, perspective * 1.3))
+          .multiplied(Matrix4.identity()..rotateY(_sign * 0.65 * inv))
+          .multiplied(
+            Matrix4.diagonal3Values(0.84 + 0.16 * p, 0.84 + 0.16 * p, 1),
+          );
+      return Opacity(
+        opacity: (p * 1.8).clamp(0.0, 1.0).toDouble(),
+        child: Transform(alignment: _innerEdge, transform: m, child: panel),
+      );
+    }
+
+    if (style == ApDrawerStyle.hinge) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, perspective * 1.4)
+        ..rotateZ(-_sign * 0.35 * inv)
+        ..rotateY(-_sign * 0.55 * inv);
+      return Opacity(
+        opacity: (p * 2.0).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: opensFromLeft ? Alignment.topLeft : Alignment.topRight,
+          transform: m,
+          child: panel,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.bookOpen) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, perspective * 1.5)
+        ..rotateY(-_sign * 0.82 * inv);
+      return Opacity(
+        opacity: (p * 2.4).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: opensFromLeft
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          transform: m,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: opensFromLeft
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                end: opensFromLeft
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                colors: <Color>[
+                  const Color(0xFF000000).withValues(alpha: 0.24 * inv),
+                  const Color(0x00000000),
+                ],
+              ),
+            ),
+            child: panel,
+          ),
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.macStage ||
+        style == ApDrawerStyle.browserTab ||
+        style == ApDrawerStyle.aeroGlass) {
+      final m = Matrix4.identity()
+        ..translateByDouble(-_sign * menuWidth * 0.18 * inv, 0, 0, 1)
+        ..scaleByDouble(0.94 + 0.06 * p, 0.94 + 0.06 * p, 1, 1);
+      final isAero = style == ApDrawerStyle.aeroGlass;
+      return Opacity(
+        opacity: (p * 1.9).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: Alignment.center,
+          transform: m,
+          child: isAero
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: const Color(0xFFFFFFFF)
+                            .withValues(alpha: 0.35 * p),
+                      ),
+                    ),
+                  ),
+                  child: panel,
+                )
+              : panel,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.rotate) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, perspective)
+        ..rotateZ(-_sign * 0.22 * inv);
+      return Opacity(
+        opacity: (p * 1.9).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: opensFromLeft
+              ? Alignment.bottomLeft
+              : Alignment.bottomRight,
+          transform: m,
+          child: panel,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.swing) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, perspective * 1.3)
+        ..rotateY(-_sign * 0.65 * math.cos(p * math.pi * 0.5));
+      return Opacity(
+        opacity: (p * 2.0).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: opensFromLeft
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          transform: m,
+          child: panel,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.perspective || style == ApDrawerStyle.pageTurn) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, perspective * 1.8)
+        ..rotateY(_sign * 0.48 * inv)
+        ..translateByDouble(-_sign * menuWidth * 0.2 * inv, 0, 0, 1);
+      return Opacity(
+        opacity: (p * 2.1).clamp(0.0, 1.0).toDouble(),
+        child: Transform(alignment: _innerEdge, transform: m, child: panel),
+      );
+    }
+
+    if (style == ApDrawerStyle.elastic) {
+      final eased = Curves.elasticOut.transform(p.clamp(0.0, 1.0));
+      return Transform.translate(
+        offset: Offset(-_sign * menuWidth * 0.25 * (1 - eased), 0),
+        child: panel,
+      );
+    }
+
+    if (style == ApDrawerStyle.bounce) {
+      final eased = Curves.bounceOut.transform(p.clamp(0.0, 1.0));
+      return Transform.translate(
+        offset: Offset(-_sign * menuWidth * 0.3 * (1 - eased), 0),
+        child: panel,
+      );
+    }
+
+    if (style == ApDrawerStyle.overshoot || style == ApDrawerStyle.spring) {
+      final eased = Curves.easeOutBack.transform(p.clamp(0.0, 1.0));
+      return Transform.translate(
+        offset: Offset(-_sign * menuWidth * 0.28 * (1 - eased), 0),
+        child: panel,
+      );
+    }
+
+    if (style == ApDrawerStyle.depth) {
+      return Opacity(
+        opacity: (p * 1.8).clamp(0.0, 1.0).toDouble(),
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..translateByDouble(-_sign * menuWidth * 0.42 * inv, 0, 0, 1)
+            ..scaleByDouble(0.88 + 0.12 * p, 0.88 + 0.12 * p, 1, 1),
+          child: panel,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.zoomFade) {
+      return Opacity(
+        opacity: Curves.easeOut.transform(p.clamp(0.0, 1.0)),
+        child: Transform.scale(scale: 0.86 + 0.14 * p, child: panel),
+      );
+    }
+
     final m = Matrix4.identity()..setEntry(3, 2, perspective);
     var alignment = Alignment.center;
     if (style == ApDrawerStyle.tilt ||
         style == ApDrawerStyle.float ||
-        style == ApDrawerStyle.pivot) {
+        style == ApDrawerStyle.pivot ||
+        style == ApDrawerStyle.dockZoom) {
       m
         ..translateByDouble(-_sign * menuWidth * 0.3 * inv, 0, 0, 1)
         ..scaleByDouble(0.9 + 0.1 * p, 0.9 + 0.1 * p, 1, 1);
@@ -1167,6 +1665,25 @@ class _ApDrawerMenu extends StatelessWidget {
   /// The panel used by the styles that sit above a page that does not move.
   Widget _overlayPanel(BuildContext context, Widget content, double menuWidth) {
     final p = progress.clamp(0.0, 1.0).toDouble();
+    final custom = customAnimation;
+    if (custom != null) {
+      return custom.buildMenu(
+        context,
+        ApDrawerAnimationContext(
+          progress: p,
+          scale: scale,
+          drawerWidth: menuWidth,
+          screenWidth: MediaQuery.sizeOf(context).width,
+          opensFromLeft: opensFromLeft,
+          perspective: perspective,
+        ),
+        DecoratedBox(
+          decoration:
+              decoration ?? const BoxDecoration(color: Color(0xFFFFFFFF)),
+          child: content,
+        ),
+      );
+    }
     final r = Radius.circular(panelRadius);
     final radius = opensFromLeft
         ? BorderRadius.only(topRight: r, bottomRight: r)
@@ -1273,6 +1790,257 @@ class _ApDrawerMenu extends StatelessWidget {
       );
     }
 
+    if (style == ApDrawerStyle.spotlightOverlay ||
+        style == ApDrawerStyle.glassReveal ||
+        style == ApDrawerStyle.depthBlur) {
+      final tint = base.color ?? white;
+      final dark = tint.computeLuminance() < 0.4;
+      final isSpot = style == ApDrawerStyle.spotlightOverlay;
+      final isBlur = style == ApDrawerStyle.depthBlur;
+      final cardRadius = BorderRadius.circular(panelRadius + (isSpot ? 6 : 0));
+      Widget body = ClipRRect(
+        borderRadius: cardRadius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(
+            sigmaX: (isBlur ? 28 : 20) * p + 0.001,
+            sigmaY: (isBlur ? 28 : 20) * p + 0.001,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: cardRadius,
+              color: tint.withValues(alpha: dark ? 0.78 : 0.82),
+              border: Border.all(
+                color: white.withValues(alpha: dark ? 0.16 : 0.65),
+              ),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: black.withValues(alpha: 0.28 * p),
+                  blurRadius: 36,
+                ),
+              ],
+            ),
+            child: Opacity(
+              opacity: Curves.easeOut.transform(p),
+              child: content,
+            ),
+          ),
+        ),
+      );
+      if (isSpot) {
+        body = Padding(
+          padding: const EdgeInsets.all(14),
+          child: Transform.scale(scale: 0.9 + 0.1 * p, child: body),
+        );
+      } else if (style == ApDrawerStyle.glassReveal) {
+        body = ClipPath(
+          clipper: _DiagonalSweepClipper(
+            progress: p,
+            opensFromLeft: opensFromLeft,
+          ),
+          child: body,
+        );
+      }
+      return body;
+    }
+
+    if (style == ApDrawerStyle.wave) {
+      return ClipPath(
+        clipper: _WaveClipper(progress: p, opensFromLeft: opensFromLeft),
+        child: DecoratedBox(decoration: base, child: content),
+      );
+    }
+
+    if (style == ApDrawerStyle.ripple || style == ApDrawerStyle.circleExpand) {
+      final h = MediaQuery.sizeOf(context).height;
+      final t = Curves.easeOutCubic.transform(p);
+      return ClipPath(
+        clipper: _CircleRevealClipper(
+          center: Offset(
+            opensFromLeft ? 0 : menuWidth,
+            style == ApDrawerStyle.ripple ? h * 0.5 : 44,
+          ),
+          progress: t,
+        ),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.morph) {
+      final morphRadius = BorderRadius.circular(
+        ui.lerpDouble(999, panelRadius, p)!,
+      );
+      return Transform.scale(
+        scale: 0.2 + 0.8 * Curves.easeOutCubic.transform(p),
+        alignment: opensFromLeft ? Alignment.topLeft : Alignment.topRight,
+        child: Opacity(
+          opacity: (p * 1.8).clamp(0.0, 1.0).toDouble(),
+          child: ClipRRect(
+            borderRadius: morphRadius,
+            child: DecoratedBox(decoration: base, child: content),
+          ),
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.maskReveal) {
+      return ClipPath(
+        clipper: _DiamondMaskClipper(progress: p),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.diagonalReveal) {
+      return ClipPath(
+        clipper: _DiagonalSweepClipper(
+          progress: p,
+          opensFromLeft: opensFromLeft,
+        ),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.verticalReveal) {
+      return ClipPath(
+        clipper: _VerticalRollClipper(progress: p),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.scanline) {
+      return ClipPath(
+        clipper: _ScanlineClipper(progress: p),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.windowsFluent) {
+      final tint = base.color ?? white;
+      final dark = tint.computeLuminance() < 0.4;
+      final cardRadius = BorderRadius.circular(panelRadius);
+      return Padding(
+        padding: const EdgeInsets.all(10),
+        child: Transform.scale(
+          scale: 0.94 + 0.06 * p,
+          alignment: opensFromLeft
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          child: Opacity(
+            opacity: Curves.easeOut.transform(p),
+            child: ClipRRect(
+              borderRadius: cardRadius,
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(
+                  sigmaX: 24 * p + 0.001,
+                  sigmaY: 24 * p + 0.001,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: cardRadius,
+                    color: tint.withValues(alpha: dark ? 0.82 : 0.86),
+                    border: Border.all(
+                      color: white.withValues(alpha: dark ? 0.14 : 0.72),
+                      width: 1.2,
+                    ),
+                    boxShadow: <BoxShadow>[
+                      BoxShadow(
+                        color: black.withValues(alpha: 0.24 * p),
+                        blurRadius: 32,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: content,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.drop || style == ApDrawerStyle.rise) {
+      final h = MediaQuery.sizeOf(context).height;
+      final dir = style == ApDrawerStyle.drop ? -1.0 : 1.0;
+      return Transform.translate(
+        offset: Offset(0, dir * h * (1 - p)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: black.withValues(alpha: 0.28 * p),
+                blurRadius: 28,
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: DecoratedBox(decoration: base, child: content),
+          ),
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.curtain) {
+      return ClipPath(
+        clipper: _CurtainClipper(progress: p),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.shutter) {
+      return ClipPath(
+        clipper: _ShutterClipper(progress: p),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.iris) {
+      final h = MediaQuery.sizeOf(context).height;
+      final t = Curves.easeOutCubic.transform(p);
+      return ClipPath(
+        clipper: _CircleRevealClipper(
+          center: Offset(menuWidth * 0.5, h * 0.5),
+          progress: t,
+        ),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
+    if (style == ApDrawerStyle.splitReveal) {
+      return ClipPath(
+        clipper: _SplitRevealClipper(progress: p),
+        child: DecoratedBox(
+          decoration: base.copyWith(borderRadius: radius),
+          child: content,
+        ),
+      );
+    }
+
     if (style == ApDrawerStyle.reveal) {
       final t = Curves.easeOutCubic.transform(p);
       return ClipPath(
@@ -1365,7 +2133,7 @@ class _ApDrawerMenu extends StatelessWidget {
           alignment: opensFromLeft
               ? Alignment.centerLeft
               : Alignment.centerRight,
-          child: _wrapPanel(panel, menuWidth),
+          child: _wrapPanel(context, panel, menuWidth),
         ),
       ),
     );
@@ -1518,4 +2286,206 @@ double _foldWidth(double menuWidth, double progress, double perspective) {
   final theta = (math.pi / 2) * (1 - progress.clamp(0.0, 1.0).toDouble());
   final depth = 1 + perspective * menuWidth * math.sin(theta);
   return menuWidth * math.cos(theta) / depth;
+}
+
+/// Reveals its child horizontally outward from the center line like curtains.
+class _CurtainClipper extends CustomClipper<Path> {
+  const _CurtainClipper({required this.progress});
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final half = size.width * 0.5 * progress;
+    final cx = size.width * 0.5;
+    return Path()..addRect(Rect.fromLTRB(cx - half, 0, cx + half, size.height));
+  }
+
+  @override
+  bool shouldReclip(_CurtainClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
+
+/// Reveals its child through five horizontal Venetian shutter slats.
+class _ShutterClipper extends CustomClipper<Path> {
+  const _ShutterClipper({required this.progress});
+
+  final double progress;
+  static const int _slats = 5;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final slatH = size.height / _slats;
+    final openH = slatH * progress;
+    for (var i = 0; i < _slats; i++) {
+      final top = i * slatH;
+      path.addRect(Rect.fromLTWH(0, top, size.width, openH));
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_ShutterClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
+
+/// Reveals its child symmetrically upward and downward from its horizontal midline.
+class _SplitRevealClipper extends CustomClipper<Path> {
+  const _SplitRevealClipper({required this.progress});
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final half = size.height * 0.5 * progress;
+    final cy = size.height * 0.5;
+    return Path()..addRect(Rect.fromLTRB(0, cy - half, size.width, cy + half));
+  }
+
+  @override
+  bool shouldReclip(_SplitRevealClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
+
+/// Animated sinusoidal wave edge reveal.
+class _WaveClipper extends CustomClipper<Path> {
+  const _WaveClipper({required this.progress, required this.opensFromLeft});
+
+  final double progress;
+  final bool opensFromLeft;
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final edge = w * (1 - progress);
+    final amp = w * 0.14 * math.sin(math.pi * progress);
+    final path = Path()..moveTo(w, 0);
+    const steps = 16;
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final y = h * t;
+      final wave = math.sin(t * math.pi * 3 + progress * math.pi * 2) * amp;
+      path.lineTo((edge + wave).clamp(0.0, w), y);
+    }
+    path
+      ..lineTo(w, h)
+      ..close();
+    return opensFromLeft ? path.transform(_mirrorX(w).storage) : path;
+  }
+
+  @override
+  bool shouldReclip(_WaveClipper oldClipper) =>
+      oldClipper.progress != progress ||
+      oldClipper.opensFromLeft != opensFromLeft;
+}
+
+/// Geometric diamond expanding from center.
+class _DiamondMaskClipper extends CustomClipper<Path> {
+  const _DiamondMaskClipper({required this.progress});
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    final cx = size.width * 0.5;
+    final cy = size.height * 0.5;
+    final rx = size.width * 1.15 * progress;
+    final ry = size.height * 1.15 * progress;
+    return Path()
+      ..moveTo(cx, cy - ry)
+      ..lineTo(cx + rx, cy)
+      ..lineTo(cx, cy + ry)
+      ..lineTo(cx - rx, cy)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_DiamondMaskClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
+
+/// Corner-to-corner diagonal sweep mask.
+class _DiagonalSweepClipper extends CustomClipper<Path> {
+  const _DiagonalSweepClipper({
+    required this.progress,
+    required this.opensFromLeft,
+  });
+
+  final double progress;
+  final bool opensFromLeft;
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final span = (w + h) * progress;
+    final path = Path()
+      ..moveTo(w, 0)
+      ..lineTo(w - span, 0)
+      ..lineTo(w, span)
+      ..close();
+    if (span <= w && span <= h) {
+      return opensFromLeft ? path.transform(_mirrorX(w).storage) : path;
+    }
+    final full = Path()
+      ..moveTo(w, 0)
+      ..lineTo((w - span).clamp(0.0, w), 0)
+      ..lineTo(0, (span - w).clamp(0.0, h))
+      ..lineTo(0, h)
+      ..lineTo(w, h)
+      ..close();
+    return opensFromLeft ? full.transform(_mirrorX(w).storage) : full;
+  }
+
+  @override
+  bool shouldReclip(_DiagonalSweepClipper oldClipper) =>
+      oldClipper.progress != progress ||
+      oldClipper.opensFromLeft != opensFromLeft;
+}
+
+/// Top-to-bottom smooth rolling reveal.
+class _VerticalRollClipper extends CustomClipper<Path> {
+  const _VerticalRollClipper({required this.progress});
+
+  final double progress;
+
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height * progress));
+  }
+
+  @override
+  bool shouldReclip(_VerticalRollClipper oldClipper) =>
+      oldClipper.progress != progress;
+}
+
+/// Progressive horizontal scanline bands reveal.
+class _ScanlineClipper extends CustomClipper<Path> {
+  const _ScanlineClipper({required this.progress});
+
+  final double progress;
+  static const int _bands = 10;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    final bandH = size.height / _bands;
+    for (var i = 0; i < _bands; i++) {
+      final delay = (i / _bands) * 0.45;
+      final local = ((progress - delay) / 0.55).clamp(0.0, 1.0);
+      if (local > 0) {
+        path.addRect(
+          Rect.fromLTWH(0, i * bandH, size.width * local, bandH + 0.5),
+        );
+      }
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_ScanlineClipper oldClipper) =>
+      oldClipper.progress != progress;
 }

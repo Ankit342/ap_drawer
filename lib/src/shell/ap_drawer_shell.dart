@@ -4,6 +4,7 @@ import '../core/ap_drawer.dart';
 import '../models/ap_expandable_state.dart';
 import '../models/ap_nav_item.dart';
 import '../models/ap_safe_area.dart';
+import '../style/ap_drawer_animation_registry.dart';
 import '../style/ap_drawer_style_controller.dart';
 import '../style/ap_drawer_style_info.dart';
 import '../theme/ap_drawer_theme.dart';
@@ -38,6 +39,15 @@ class ApDrawerShell extends StatefulWidget {
     this.minFlingVelocity = 365,
     this.menuSafeArea = ApSafeArea.standard,
     this.onDrawerChanged,
+    this.onTransitionProgress,
+    this.manageFocus = true,
+    this.customAnimation,
+    this.toggleShortcut,
+    this.enableDesktopRail = false,
+    this.desktopBreakpoint = 1200,
+    this.sidebarWidth = 260,
+    this.railWidth = 76,
+    this.initialRailCollapsed = false,
   });
 
   /// The page revealed when the drawer is closed.
@@ -93,6 +103,35 @@ class ApDrawerShell extends StatefulWidget {
   /// Called when the drawer starts opening (`true`) or closing (`false`).
   final ValueChanged<bool>? onDrawerChanged;
 
+  /// See [ApDrawer.onTransitionProgress].
+  final ValueChanged<double>? onTransitionProgress;
+
+  /// See [ApDrawer.manageFocus].
+  final bool manageFocus;
+
+  /// See [ApDrawer.customAnimation].
+  final ApDrawerCustomAnimation? customAnimation;
+
+  /// See [ApDrawer.toggleShortcut].
+  final ShortcutActivator? toggleShortcut;
+
+  /// When `true` and the viewport width is at least [desktopBreakpoint],
+  /// pins a collapsible navigation rail/sidebar beside [content] instead of
+  /// using the modal animated drawer.
+  final bool enableDesktopRail;
+
+  /// Viewport width at which [enableDesktopRail] activates.
+  final double desktopBreakpoint;
+
+  /// Expanded width of the pinned desktop sidebar.
+  final double sidebarWidth;
+
+  /// Collapsed icon-only width of the pinned desktop rail.
+  final double railWidth;
+
+  /// Whether the desktop rail starts collapsed.
+  final bool initialRailCollapsed;
+
   /// Returns the state of the nearest shell above [context], if any.
   static ApDrawerShellState? maybeOf(BuildContext context) =>
       context.findAncestorStateOfType<ApDrawerShellState>();
@@ -117,12 +156,19 @@ class ApDrawerShellState extends State<ApDrawerShell> {
   final ApExpandableState _expandable = ApExpandableState();
   ApDrawerControl? _drawer;
   bool _isOpen = false;
+  late bool _railCollapsed = widget.initialRailCollapsed;
 
   /// Notifies listeners whenever the drawer opens or closes.
   final ValueNotifier<bool> isOpenNotifier = ValueNotifier<bool>(false);
 
   /// Whether the drawer is open or opening.
   bool get isDrawerOpen => _isOpen;
+
+  /// Whether the pinned desktop rail is currently collapsed.
+  bool get isRailCollapsed => _railCollapsed;
+
+  /// Toggles the pinned desktop rail between expanded and icon-only states.
+  void toggleRail() => setState(() => _railCollapsed = !_railCollapsed);
 
   /// Opens the drawer.
   void openDrawer() => _drawer?.open();
@@ -258,6 +304,10 @@ class ApDrawerShellState extends State<ApDrawerShell> {
         decoration: BoxDecoration(color: theme.drawerBackground),
         contentColor: theme.pageBackground,
         onDrawerChanged: _handleDrawerChanged,
+        onTransitionProgress: widget.onTransitionProgress,
+        manageFocus: widget.manageFocus,
+        customAnimation: widget.customAnimation,
+        toggleShortcut: widget.toggleShortcut,
         header: _buildHeader(),
         items: _buildItems(),
         footer: widget.footer,
@@ -273,9 +323,127 @@ class ApDrawerShellState extends State<ApDrawerShell> {
     );
   }
 
+  Widget _buildDesktopRail(BuildContext context, ApDrawerTheme theme) {
+    final isLtr = Directionality.of(context) == TextDirection.ltr;
+    final opensFromLeft = widget.direction == ApDrawerDirection.start
+        ? isLtr
+        : !isLtr;
+    final width = _railCollapsed ? widget.railWidth : widget.sidebarWidth;
+
+    final sidebar = AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      width: width,
+      decoration: BoxDecoration(
+        color: theme.drawerBackground,
+        border: Border(
+          left: opensFromLeft
+              ? BorderSide.none
+              : BorderSide(color: theme.borderColor),
+          right: opensFromLeft
+              ? BorderSide(color: theme.borderColor)
+              : BorderSide.none,
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+              child: Row(
+                mainAxisAlignment: _railCollapsed
+                    ? MainAxisAlignment.center
+                    : MainAxisAlignment.end,
+                children: <Widget>[
+                  IconButton(
+                    tooltip: _railCollapsed
+                        ? 'Expand sidebar'
+                        : 'Collapse sidebar',
+                    icon: Icon(
+                      (_railCollapsed == opensFromLeft)
+                          ? Icons.chevron_right_rounded
+                          : Icons.chevron_left_rounded,
+                      color: theme.mutedTextColor,
+                    ),
+                    onPressed: toggleRail,
+                  ),
+                ],
+              ),
+            ),
+            if (!_railCollapsed && widget.header != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: widget.header!,
+              ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                children: <Widget>[
+                  for (final item in widget.items)
+                    _railCollapsed
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Tooltip(
+                              message: item.title,
+                              child: IconButton(
+                                isSelected:
+                                    item.effectiveId == widget.selectedId,
+                                icon: Icon(
+                                  item.icon ?? Icons.circle_outlined,
+                                  color: item.effectiveId == widget.selectedId
+                                      ? theme.primaryColor
+                                      : theme.mutedTextColor,
+                                ),
+                                onPressed: item.onTap,
+                              ),
+                            ),
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: ApNavTile(
+                              item: item,
+                              selected: item.effectiveId == widget.selectedId,
+                              onTap: item.onTap,
+                            ),
+                          ),
+                ],
+              ),
+            ),
+            if (!_railCollapsed && widget.footer != null) widget.footer!,
+          ],
+        ),
+      ),
+    );
+
+    Widget layout = Row(
+      children: opensFromLeft
+          ? <Widget>[sidebar, Expanded(child: widget.content)]
+          : <Widget>[Expanded(child: widget.content), sidebar],
+    );
+
+    if (widget.toggleShortcut != null) {
+      layout = CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          widget.toggleShortcut!: toggleRail,
+        },
+        child: layout,
+      );
+    }
+    return layout;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = widget.theme ?? ApDrawerTheme.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    if (widget.enableDesktopRail && screenWidth >= widget.desktopBreakpoint) {
+      final rail = _buildDesktopRail(context, theme);
+      return widget.theme != null
+          ? ApDrawerThemeScope(theme: theme, child: rail)
+          : rail;
+    }
+
     final controller = widget.styleController;
 
     Widget result = controller == null

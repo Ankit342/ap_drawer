@@ -61,17 +61,6 @@ class _ApDrawerStylePreviewState extends State<ApDrawerStylePreview>
     const hinge = -_sign;
     final rotation = Matrix4.identity();
     switch (widget.style) {
-      case ApDrawerStyle.slide:
-      case ApDrawerStyle.parallax:
-      case ApDrawerStyle.stack:
-      case ApDrawerStyle.pivot:
-      case ApDrawerStyle.none:
-      case ApDrawerStyle.glass:
-      case ApDrawerStyle.reveal:
-      case ApDrawerStyle.liquid:
-      case ApDrawerStyle.fold:
-      case ApDrawerStyle.wipe:
-        break;
       case ApDrawerStyle.tilt:
         rotation.rotateY(hinge * 0.5 * p);
       case ApDrawerStyle.cube:
@@ -82,6 +71,24 @@ class _ApDrawerStylePreviewState extends State<ApDrawerStylePreview>
         rotation
           ..rotateZ(hinge * 0.06 * p)
           ..rotateY(hinge * 0.3 * p);
+      case ApDrawerStyle.carousel:
+        rotation.rotateY(hinge * 0.62 * p);
+      case ApDrawerStyle.bookOpen:
+        rotation.rotateY(hinge * 0.42 * p);
+      case ApDrawerStyle.macStage:
+        rotation
+          ..rotateY(hinge * 0.38 * p)
+          ..rotateX(0.03 * p);
+      case ApDrawerStyle.browserTab:
+        rotation.rotateY(hinge * 0.22 * p);
+      case ApDrawerStyle.dockZoom:
+        rotation.rotateY(hinge * 0.14 * p);
+      case ApDrawerStyle.aeroGlass:
+        rotation
+          ..rotateY(hinge * 0.28 * p)
+          ..rotateX(-0.04 * p);
+      default:
+        break;
     }
 
     final perspective = Matrix4.identity()..setEntry(3, 2, persp);
@@ -112,6 +119,7 @@ class _ApDrawerStylePreviewState extends State<ApDrawerStylePreview>
       case ApDrawerStyle.tilt:
       case ApDrawerStyle.float:
       case ApDrawerStyle.pivot:
+      case ApDrawerStyle.dockZoom:
         m
           ..translateByDouble(-_sign * menuW * 0.3 * inv, 0, 0, 1)
           ..scaleByDouble(0.9 + 0.1 * p, 0.9 + 0.1 * p, 1, 1);
@@ -120,16 +128,20 @@ class _ApDrawerStylePreviewState extends State<ApDrawerStylePreview>
           ..translateByDouble(-_sign * menuW * 0.15 * inv, 0, 0, 1)
           ..rotateY(_sign * inv * 0.5)
           ..scaleByDouble(0.92 + 0.08 * p, 0.92 + 0.08 * p, 1, 1);
-      case ApDrawerStyle.slide:
-      case ApDrawerStyle.parallax:
-      case ApDrawerStyle.stack:
-      case ApDrawerStyle.cube:
-      case ApDrawerStyle.none:
-      case ApDrawerStyle.glass:
-      case ApDrawerStyle.reveal:
-      case ApDrawerStyle.liquid:
-      case ApDrawerStyle.fold:
-      case ApDrawerStyle.wipe:
+      case ApDrawerStyle.flip:
+      case ApDrawerStyle.bookOpen:
+        m.rotateY(-_sign * 0.8 * inv);
+      case ApDrawerStyle.carousel:
+        m
+          ..translateByDouble(-_sign * menuW * 0.35 * inv, 0, 0, 1)
+          ..rotateY(_sign * 0.6 * inv);
+      case ApDrawerStyle.macStage:
+      case ApDrawerStyle.browserTab:
+      case ApDrawerStyle.aeroGlass:
+        m
+          ..translateByDouble(-_sign * menuW * 0.18 * inv, 0, 0, 1)
+          ..scaleByDouble(0.94 + 0.06 * p, 0.94 + 0.06 * p, 1, 1);
+      default:
         break;
     }
     return m;
@@ -253,68 +265,48 @@ class _ApDrawerStylePreviewState extends State<ApDrawerStylePreview>
     );
   }
 
-  /// A miniature of the fold: a two-panel menu whose crease recedes, with the
-  /// accent color showing through the notches, and the page pushed aside.
+  /// A miniature of the single-sheet hinged fold opening beside the page.
   Widget _foldStage(ApDrawerTheme theme, double w, double p) {
     final menuW = w * 0.66;
     final persp = 0.0012 * (400 / w);
-    final segment = menuW / 2;
     final theta = (math.pi / 2) * (1 - p);
-    final depth = 1 + persp * segment * math.sin(theta);
-    final boxWidth = segment * math.cos(theta) / depth;
+    final depth = 1 + persp * menuW * math.sin(theta);
+    final boxWidth = menuW * math.cos(theta) / depth;
 
-    final face = DecoratedBox(
-      decoration: BoxDecoration(color: theme.surfaceColor),
-      child: _MenuFace(theme: theme),
-    );
-
-    Widget half({required bool left}) {
-      final pivot = left ? Alignment.centerLeft : Alignment.centerRight;
-      return SizedBox(
-        width: boxWidth,
-        child: OverflowBox(
-          minWidth: segment,
-          maxWidth: segment,
-          alignment: pivot,
-          child: Transform(
-            alignment: pivot,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, persp)
-              ..rotateY(left ? -theta : theta),
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                color: const Color(0xFF000000)
-                    .withValues(alpha: (left ? 0.08 : 0.3) * (1 - p)),
-              ),
-              child: ClipRect(
-                child: Align(
-                  alignment: pivot,
-                  widthFactor: 0.5,
-                  child: SizedBox(width: menuW, child: face),
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(child: ColoredBox(color: theme.surfaceColor)),
+        Align(
+          alignment: Alignment.centerRight,
+          child: SizedBox(
+            width: menuW,
+            child: Transform(
+              alignment: Alignment.centerRight,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, persp)
+                ..rotateY(theta),
+              child: DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerRight,
+                    end: Alignment.centerLeft,
+                    colors: <Color>[
+                      const Color(0xFF000000).withValues(alpha: 0.06 * (1 - p)),
+                      const Color(0xFF000000).withValues(alpha: 0.28 * (1 - p)),
+                    ],
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: theme.surfaceColor),
+                  child: _MenuFace(theme: theme),
                 ),
               ),
             ),
           ),
         ),
-      );
-    }
-
-    return Stack(
-      children: <Widget>[
-        Positioned.fill(child: ColoredBox(color: theme.accentColor)),
-        Align(
-          alignment: Alignment.centerRight,
-          child: p >= 0.999
-              ? SizedBox(width: menuW, child: face)
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[half(left: true), half(left: false)],
-                ),
-        ),
         Transform.translate(
-          offset: Offset(_sign * 2 * boxWidth, 0),
+          offset: Offset(_sign * boxWidth, 0),
           child: _PageFace(theme: theme, width: w, radius: 0, shade: 0),
         ),
       ],
