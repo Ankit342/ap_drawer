@@ -1,11 +1,11 @@
 {
-    "name": "example",
-    "short_name": "example",
+    "name": "ap_drawer Showcase",
+    "short_name": "ap_drawer",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#070a14",
+    "theme_color": "#070a14",
+    "description": "Interactive showcase of ap_drawer: 14 animated Flutter drawer transitions with live phone previews, RTL support, and keyboard accessibility.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

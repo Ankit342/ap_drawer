@@ -35,6 +35,9 @@ class ApScaffold extends StatelessWidget {
     this.selectedNavId,
     this.direction = ApDrawerDirection.end,
     this.dragEnabled = false,
+    this.dragThreshold = 0.4,
+    this.minFlingVelocity = 365,
+    this.animationDuration = const Duration(milliseconds: 520),
     this.menuSafeArea = ApSafeArea.standard,
     this.topBarMaxWidth = 1200,
     this.topBarHorizontalPadding = 16,
@@ -102,6 +105,15 @@ class ApScaffold extends StatelessWidget {
   /// Whether the drawer can be opened by dragging.
   final bool dragEnabled;
 
+  /// See [ApDrawer.dragThreshold].
+  final double dragThreshold;
+
+  /// See [ApDrawer.minFlingVelocity].
+  final double minFlingVelocity;
+
+  /// Duration of the drawer open and close animation.
+  final Duration animationDuration;
+
   /// Which screen insets the drawer menu keeps clear. Defaults to
   /// [ApSafeArea.standard].
   final ApSafeArea menuSafeArea;
@@ -131,6 +143,9 @@ class ApScaffold extends StatelessWidget {
       selectedId: selectedNavId,
       direction: direction,
       dragEnabled: dragEnabled,
+      dragThreshold: dragThreshold,
+      minFlingVelocity: minFlingVelocity,
+      animationDuration: animationDuration,
       menuSafeArea: menuSafeArea,
       onDrawerChanged: onDrawerChanged,
       content: Scaffold(

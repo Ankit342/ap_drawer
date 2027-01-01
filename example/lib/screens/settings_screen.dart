@@ -3,20 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../layout.dart';
 import '../navigation.dart';
-import '../showcase_controller.dart';
-import '../showcase_scaffold.dart';
+import '../state/showcase_state.dart';
+import '../theme/showcase_theme.dart';
+import 'showcase_shell.dart';
 
-/// Appearance settings: theme, direction, palette, language and badge count.
-class SettingsPage extends StatelessWidget {
-  /// Creates the settings page.
-  const SettingsPage({super.key});
+/// Appearance, RTL, language, notification count, and author/package metadata.
+class SettingsScreen extends StatelessWidget {
+  /// Creates the settings screen.
+  const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final c = ShowcaseScope.of(context);
     final theme = ApDrawerTheme.of(context);
 
-    // A Material (not a decorated Container) so ListTile ink stays visible.
     Widget card(List<Widget> children) => Material(
       color: theme.surfaceColor,
       clipBehavior: Clip.antiAlias,
@@ -27,11 +27,20 @@ class SettingsPage extends StatelessWidget {
       child: Column(children: children),
     );
 
-    return ShowcaseScaffold(
+    return ShowcaseShell(
       current: Destination.settings,
       body: ListView(
         padding: pagePadding(context),
         children: <Widget>[
+          Text(
+            c.t('settings'),
+            style: theme.textStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: theme.textColor,
+            ),
+          ),
+          const SizedBox(height: 18),
           ApSectionTitle(title: c.t('appearance')),
           const SizedBox(height: 12),
           card(<Widget>[
@@ -100,6 +109,28 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ]),
+          const SizedBox(height: 20),
+          const ApSectionTitle(title: 'Package & author'),
+          const SizedBox(height: 12),
+          card(<Widget>[
+            const ListTile(
+              leading: Icon(Icons.inventory_2_outlined),
+              title: Text('ap_drawer v0.2.0'),
+              subtitle: Text('Flutter >=3.47 · Dart >=3.13 · material_ui'),
+            ),
+            const ListTile(
+              leading: Icon(Icons.person_outline_rounded),
+              title: Text('Ankit Poddar'),
+              subtitle: Text('ankitpoddar.dev · github.com/Ankit342/ap_drawer'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.call_to_action_outlined),
+              title: const Text('Bottom Bar RTL Lab'),
+              subtitle: const Text('Verify Issue #1 fix interactively'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => goTo(context, Destination.bottomBar),
             ),
           ]),
         ],

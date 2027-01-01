@@ -1,34 +1,111 @@
 name: Publish to pub.dev
 
-# Runs when you push a version tag such as v0.1.1.
-# Set the same tag pattern on pub.dev:  v{{version}}
+# Runs automatically when you push a version tag such as v0.2.0.
+# Enable automated publishing on pub.dev for Ankit342/ap_drawer with
+# tag pattern: v{{version}}
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pub-dev-publishing
+  cancel-in-progress: false
 
 jobs:
+  validate:
+    name: Validate release version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      already_published: ${{ steps.check.outputs.already_published }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check tag and pub.dev status
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          PUBSPEC_VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '\r')"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG_VERSION="${GITHUB_REF_NAME#v}"
+            if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml ($PUBSPEC_VERSION)"
+              exit 1
+            fi
+          fi
+          HTTP_CODE="$(curl -sS -o /dev/null -w "%{http_code}" "https://pub.dev/api/packages/ap_drawer/versions/${PUBSPEC_VERSION}")"
+          if [ "$HTTP_CODE" = "200" ]; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "ap_drawer ${PUBSPEC_VERSION} is already published on pub.dev."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$PUBSPEC_VERSION" >> "$GITHUB_OUTPUT"
+
   verify:
+    needs: validate
+    if: needs.validate.outputs.already_published == 'false'
     uses: ./.github/workflows/ci.yml
 
   publish:
-    needs: verify
+    name: Publish to pub.dev (OIDC)
+    needs: [validate, verify]
+    if: needs.validate.outputs.already_published == 'false'
     runs-on: ubuntu-latest
-    environment: pub.dev
+    timeout-minutes: 15
+    environment:
+      name: pub.dev
+      url: https://pub.dev/packages/ap_drawer
     permissions:
-      id-token: write # lets pub.dev trust this run through OpenID Connect
-    steps:
-      - uses: actions/checkout@v4
+      contents: read
+      id-token: write
 
-      - uses: subosito/flutter-action@v2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Install dependencies
+      - name: Install package dependencies
         run: flutter pub get
 
-      - uses: dart-lang/setup-dart@v1
+      - name: Configure pub.dev OIDC credentials
+        uses: flutter-actions/setup-pubdev-credentials@v1
 
-      - name: Publish
-        run: dart pub publish --force
+      - name: Publish package
+        env:
+          CI: "true"
+        run: flutter pub publish --force
+
+      - name: Publication summary
+        if: always()
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        shell: bash
+        run: |
+          {
+            echo "## pub.dev Publication"
+            echo "- Package: ap_drawer"
+            echo "- Version: $VERSION"
+            echo "- Result: ${{ job.status }}"
+            echo "- URL: https://pub.dev/packages/ap_drawer/versions/$VERSION"
+          } >> "$GITHUB_STEP_SUMMARY"

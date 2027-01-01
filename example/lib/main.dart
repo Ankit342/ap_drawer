@@ -1,12 +1,12 @@
 import 'package:ap_drawer/ap_drawer.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'pages/home_page.dart';
-import 'showcase_controller.dart';
+import 'screens/overview_screen.dart';
+import 'state/showcase_state.dart';
 
 void main() => runApp(const ShowcaseApp());
 
-/// Root widget of the ap_drawer showcase.
+/// Root widget of the `ap_drawer` showcase website & mobile demo.
 class ShowcaseApp extends StatefulWidget {
   /// Creates the showcase app.
   const ShowcaseApp({super.key});
@@ -33,7 +33,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
           final c = ShowcaseScope.of(context);
           final theme = c.drawerTheme;
           return MaterialApp(
-            title: 'ap_drawer showcase',
+            title: 'ap_drawer · Animated Flutter Drawer Showcase',
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
               useMaterial3: true,
@@ -41,9 +41,10 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
                 seedColor: theme.primaryColor,
                 brightness: c.dark ? Brightness.dark : Brightness.light,
               ),
+              scaffoldBackgroundColor: theme.pageBackground,
             ),
-            // The bridge installs its own Localizations, which resets the text
-            // direction to the locale's. Keep Directionality *inside* it.
+            // MaterialUiCompatibilityBridge installs its own Localizations,
+            // which resets text direction. Keep Directionality *inside* it.
             builder: (context, child) => MaterialUiCompatibilityBridge(
               child: ApDrawerThemeScope(
                 theme: theme,
@@ -53,7 +54,7 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
                 ),
               ),
             ),
-            home: const HomePage(),
+            home: const OverviewScreen(),
           );
         },
       ),

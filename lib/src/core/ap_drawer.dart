@@ -4,6 +4,8 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ap_drawer_controller.dart';
@@ -58,13 +60,9 @@ enum ApDrawerStyle {
   /// The page swings away around its bottom corner.
   pivot,
 
-  /// The menu unfolds like a sheet of paper, its crease receding in
+  /// The menu swings open as one sheet hinged on the screen edge, in
   /// perspective, while the page is pushed aside by exactly the width the menu
-  /// has opened. The color behind the folds shows through the notches at the
-  /// top and bottom (see [ApDrawer.backdropColor]).
-  ///
-  /// While it animates, the menu is drawn in two halves, so avoid `GlobalKey`s
-  /// inside menu items when using this style.
+  /// has opened.
   fold,
 
   /// A frosted-glass panel blurs the page behind it. The page does not move.
@@ -124,6 +122,8 @@ class ApDrawer extends StatefulWidget {
     this.menuPadding,
     this.disableContentTap = true,
     this.dragEnabled = true,
+    this.dragThreshold = 0.4,
+    this.minFlingVelocity = 365,
     this.edgeDragWidth = 8,
     this.animationDuration = const Duration(milliseconds: 280),
     this.slideCurve = Curves.easeInOutCubic,
@@ -143,6 +143,8 @@ class ApDrawer extends StatefulWidget {
        assert(minScale == null || minScale >= 0 && minScale <= 1),
        assert(borderRadius == null || borderRadius >= 0),
        assert(shadowBorderRadius == null || shadowBorderRadius >= 0),
+       assert(dragThreshold >= 0 && dragThreshold <= 1),
+       assert(minFlingVelocity >= 0),
        assert(edgeDragWidth >= 0);
 
   /// Optional widget displayed above the menu items.
@@ -193,6 +195,14 @@ class ApDrawer extends StatefulWidget {
   /// Whether horizontal pointer dragging can open and close the drawer.
   final bool dragEnabled;
 
+  /// How far open (0 to 1) a slowly released drag must be for the drawer to
+  /// stay open.
+  final double dragThreshold;
+
+  /// Horizontal speed, in logical pixels per second, from which a release is
+  /// treated as a fling and its direction wins over [dragThreshold].
+  final double minFlingVelocity;
+
   /// Width of the edge gesture area used to start opening a closed drawer.
   final double edgeDragWidth;
 
@@ -232,9 +242,8 @@ class ApDrawer extends StatefulWidget {
   /// Background color behind [content] while it is scaled and clipped.
   final Color contentColor;
 
-  /// Color shown behind a menu that folds, such as [ApDrawerStyle.fold], where
-  /// it fills the notches at the top and bottom of the folds. Defaults to the
-  /// color of [decoration].
+  /// Color shown behind the folding menu of [ApDrawerStyle.fold]. Defaults to
+  /// the color of [decoration].
   final Color? backdropColor;
 
   /// Vertically centers a shrink-wrapped scrollable item list.
@@ -265,6 +274,13 @@ class _ApDrawerState extends State<ApDrawer>
   bool _menuOpened = false;
   bool _isDraggingMenu = false;
 
+  /// Keeps translation and scale linear from a drag until the drawer settles,
+  /// so releasing mid-gesture never snaps or jumps.
+  bool _linearMotion = false;
+
+  final FocusScopeNode _menuScope = FocusScopeNode(debugLabel: 'ApDrawer menu');
+  FocusNode? _returnFocus;
+
   late Animation<double> _slideAnimation;
   late Animation<double> _scaleAnimation;
   late Animation<BorderRadius?> _radiusAnimation;
@@ -281,8 +297,13 @@ class _ApDrawerState extends State<ApDrawer>
 
   double get _shadowOffset => widget.shadowOffset ?? _defaultShadowOffset;
 
-  double get _translationProgress =>
-      _isDraggingMenu ? _animationController.value : _slideAnimation.value;
+  double get _translationProgress => _isDraggingMenu || _linearMotion
+      ? _animationController.value
+      : _slideAnimation.value;
+
+  double get _currentScale => _isDraggingMenu || _linearMotion
+      ? ui.lerpDouble(1.0, _minScale, _animationController.value)!
+      : _scaleAnimation.value;
 
   @override
   bool get isOpen => _menuOpened;
@@ -293,7 +314,7 @@ class _ApDrawerState extends State<ApDrawer>
     _animationController = AnimationController(
       duration: widget.animationDuration,
       vsync: this,
-    );
+    )..addStatusListener(_handleStatus);
     _configureAnimations();
     _attachController(widget.controller);
   }
@@ -314,6 +335,37 @@ class _ApDrawerState extends State<ApDrawer>
         oldWidget.scaleCurve != widget.scaleCurve) {
       _configureAnimations();
     }
+  }
+
+  void _handleStatus(AnimationStatus status) {
+    if (!_isDraggingMenu && !status.isAnimating) {
+      _linearMotion = false;
+    }
+  }
+
+  /// Remembers the focused widget and moves keyboard focus into the menu.
+  void _moveFocusIntoMenu() {
+    _returnFocus = FocusManager.instance.primaryFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _menuOpened) {
+        _menuScope.requestFocus();
+      }
+    });
+  }
+
+  /// Gives focus back to whatever had it before the drawer opened.
+  void _restoreFocus() {
+    final node = _returnFocus;
+    _returnFocus = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          !_menuOpened &&
+          node != null &&
+          node.context != null &&
+          node.canRequestFocus) {
+        node.requestFocus();
+      }
+    });
   }
 
   void _configureAnimations() {
@@ -371,9 +423,14 @@ class _ApDrawerState extends State<ApDrawer>
       _isDraggingMenu = false;
     });
     if (changed) {
+      _moveFocusIntoMenu();
       widget.onDrawerChanged?.call(true);
     }
-    _animationController.forward();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animationController.value = 1.0;
+    } else {
+      _animationController.forward();
+    }
   }
 
   @override
@@ -387,9 +444,14 @@ class _ApDrawerState extends State<ApDrawer>
       _isDraggingMenu = false;
     });
     if (changed) {
+      _restoreFocus();
       widget.onDrawerChanged?.call(false);
     }
-    _animationController.reverse();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animationController.value = 0.0;
+    } else {
+      _animationController.reverse();
+    }
   }
 
   @override
@@ -400,11 +462,41 @@ class _ApDrawerState extends State<ApDrawer>
     widget.controller?.page = page;
   }
 
-  void _finishDrawerAnimation() {
+  void _handleDragStart(
+    DragStartDetails details,
+    double screenWidth,
+    bool left,
+  ) {
+    final x = details.localPosition.dx;
+    final atEdge = left
+        ? x <= widget.edgeDragWidth
+        : x >= screenWidth - widget.edgeDragWidth;
+    if (!_menuOpened && !atEdge) {
+      return;
+    }
+    _animationController.stop();
+    setState(() {
+      _isDraggingMenu = true;
+      _linearMotion = true;
+    });
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details, double width, bool left) {
+    if (!_isDraggingMenu || width <= 0) {
+      return;
+    }
+    final delta = details.primaryDelta ?? 0;
+    _animationController.value += (left ? 1 : -1) * delta / width;
+  }
+
+  void _finishDrag(double velocity) {
     if (!_isDraggingMenu) {
       return;
     }
-    if (_animationController.value >= 0.4) {
+    final shouldOpen = velocity.abs() >= widget.minFlingVelocity
+        ? velocity > 0
+        : _animationController.value >= widget.dragThreshold;
+    if (shouldOpen) {
       open();
     } else {
       close();
@@ -524,54 +616,63 @@ class _ApDrawerState extends State<ApDrawer>
 
   @override
   Widget build(BuildContext context) {
+    final cachedPage = ExcludeFocus(
+      excluding: _menuOpened && widget.disableContentTap,
+      child: RepaintBoundary(
+        child:
+            widget.controller?.page ??
+            widget.content ??
+            const SizedBox.shrink(),
+      ),
+    );
+
     return _ApDrawerInherited(
       control: this,
       child: AnimatedBuilder(
         animation: _animationController,
-        builder: (context, child) {
+        child: cachedPage,
+        builder: (context, pageChild) {
           final screenWidth = MediaQuery.sizeOf(context).width;
           final drawerPixelWidth = screenWidth * _drawerWidth;
           final opensFromLeft = _opensFromLeft(context);
-          return Listener(
-            onPointerDown: (event) {
-              final pointerOverContent = opensFromLeft
-                  ? event.position.dx >= drawerPixelWidth
-                  : event.position.dx <= screenWidth - drawerPixelWidth;
-              if (widget.disableContentTap &&
-                  _menuOpened &&
-                  pointerOverContent) {
-                close();
-                return;
-              }
-              if (!widget.dragEnabled) {
-                return;
-              }
-              setState(() {
-                final pointerAtEdge = opensFromLeft
-                    ? event.position.dx <= widget.edgeDragWidth
-                    : event.position.dx >= screenWidth - widget.edgeDragWidth;
-                _isDraggingMenu = widget.disableContentTap
-                    ? !_menuOpened && pointerAtEdge
-                    : (_menuOpened && pointerOverContent) ||
-                          (!_menuOpened && pointerAtEdge);
-              });
+          final page = pageChild ?? const SizedBox.shrink();
+          return CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              if (_menuOpened)
+                const SingleActivator(LogicalKeyboardKey.escape): close,
             },
-            onPointerMove: (event) {
-              if (_isDraggingMenu) {
-                final progress = opensFromLeft
-                    ? event.position.dx / drawerPixelWidth
-                    : (screenWidth - event.position.dx) / drawerPixelWidth;
-                _animationController.value = progress
-                    .clamp(0.0, 1.0)
-                    .toDouble();
-              }
-            },
-            onPointerUp: (_) => _finishDrawerAnimation(),
-            onPointerCancel: (_) => _finishDrawerAnimation(),
-            child: Stack(
-              children: _isOverlay
-                  ? _overlayLayers(opensFromLeft)
-                  : _transformLayers(opensFromLeft, drawerPixelWidth),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              excludeFromSemantics: true,
+              dragStartBehavior: DragStartBehavior.down,
+              onTapUp: _menuOpened && widget.disableContentTap
+                  ? (details) {
+                      final x = details.localPosition.dx;
+                      final overContent = opensFromLeft
+                          ? x >= drawerPixelWidth
+                          : x <= screenWidth - drawerPixelWidth;
+                      if (overContent) close();
+                    }
+                  : null,
+              onHorizontalDragStart: widget.dragEnabled
+                  ? (d) => _handleDragStart(d, screenWidth, opensFromLeft)
+                  : null,
+              onHorizontalDragUpdate: widget.dragEnabled
+                  ? (d) => _handleDragUpdate(d, drawerPixelWidth, opensFromLeft)
+                  : null,
+              onHorizontalDragEnd: widget.dragEnabled
+                  ? (d) => _finishDrag(
+                      (opensFromLeft ? 1 : -1) * (d.primaryVelocity ?? 0),
+                    )
+                  : null,
+              onHorizontalDragCancel: widget.dragEnabled
+                  ? () => _finishDrag(0)
+                  : null,
+              child: Stack(
+                children: _isOverlay
+                    ? _overlayLayers(opensFromLeft, page)
+                    : _transformLayers(opensFromLeft, drawerPixelWidth, page),
+              ),
             ),
           );
         },
@@ -580,43 +681,46 @@ class _ApDrawerState extends State<ApDrawer>
   }
 
   Widget _buildMenu(bool opensFromLeft) {
-    return ExcludeSemantics(
-      excluding: _animationController.value == 0,
-      child: IgnorePointer(
-        ignoring: !_menuOpened && !_isDraggingMenu,
-        child: Semantics(
-          container: true,
-          label: widget.semanticLabel ?? 'Navigation menu',
-          child: _ApDrawerMenu(
-            animateItems:
-                widget.animateItems && widget.style != ApDrawerStyle.none,
-            perspective: widget.perspective,
-            progress: _isOverlay || widget.style == ApDrawerStyle.fold
-                ? _translationProgress
-                : _animationController.value,
-            backdropColor: widget.backdropColor,
-            scale: _scaleAnimation.value,
-            panelRadius: math.min(_borderRadius, 24.0),
-            style: widget.style,
-            centerScrollableItems: widget.centerScrollableItems,
-            decoration: widget.decoration,
-            footer: widget.footer,
-            footerPinned: widget.footerPinned,
-            headerPinned: widget.headerPinned,
-            header: widget.header,
-            items: _getDrawerItems(),
-            opensFromLeft: opensFromLeft,
-            padding: widget.menuPadding,
-            scrollable: widget.scrollable,
-            widthFactor: _drawerWidth,
+    return ExcludeFocus(
+      excluding: !_menuOpened,
+      child: FocusScope(
+        node: _menuScope,
+        child: ExcludeSemantics(
+          excluding: _animationController.value == 0,
+          child: IgnorePointer(
+            ignoring: !_menuOpened && !_isDraggingMenu,
+            child: Semantics(
+              container: true,
+              label: widget.semanticLabel ?? 'Navigation menu',
+              child: _ApDrawerMenu(
+                animateItems:
+                    widget.animateItems && widget.style != ApDrawerStyle.none,
+                perspective: widget.perspective,
+                progress: _isOverlay || widget.style == ApDrawerStyle.fold
+                    ? _translationProgress
+                    : _animationController.value,
+                backdropColor: widget.backdropColor,
+                scale: _currentScale,
+                panelRadius: math.min(_borderRadius, 24.0),
+                style: widget.style,
+                centerScrollableItems: widget.centerScrollableItems,
+                decoration: widget.decoration,
+                footer: widget.footer,
+                footerPinned: widget.footerPinned,
+                headerPinned: widget.headerPinned,
+                header: widget.header,
+                items: _getDrawerItems(),
+                opensFromLeft: opensFromLeft,
+                padding: widget.menuPadding,
+                scrollable: widget.scrollable,
+                widthFactor: _drawerWidth,
+              ),
+            ),
           ),
         ),
       ),
     );
   }
-
-  Widget get _page =>
-      widget.controller?.page ?? widget.content ?? const SizedBox.shrink();
 
   /// One card of the deck behind the page for [ApDrawerStyle.stack].
   Widget _ghostCard(
@@ -631,7 +735,7 @@ class _ApDrawerState extends State<ApDrawer>
             .multiplied(
               _contentMatrix(
                 progress: progress,
-                scale: _scaleAnimation.value,
+                scale: _currentScale,
                 drawerPixelWidth: drawerPixelWidth,
                 sign: sign,
               ),
@@ -655,7 +759,11 @@ class _ApDrawerState extends State<ApDrawer>
   }
 
   /// Layers for the styles that move and rotate the page.
-  List<Widget> _transformLayers(bool opensFromLeft, double drawerPixelWidth) {
+  List<Widget> _transformLayers(
+    bool opensFromLeft,
+    double drawerPixelWidth,
+    Widget page,
+  ) {
     final progress = _translationProgress;
     final sign = opensFromLeft ? 1.0 : -1.0;
     final isCube = widget.style == ApDrawerStyle.cube;
@@ -675,7 +783,7 @@ class _ApDrawerState extends State<ApDrawer>
               ? Stack(
                   fit: StackFit.expand,
                   children: <Widget>[
-                    _page,
+                    page,
                     // Shade the face that turns away from the light.
                     IgnorePointer(
                       child: ColoredBox(
@@ -685,11 +793,11 @@ class _ApDrawerState extends State<ApDrawer>
                     ),
                   ],
                 )
-              : _page,
+              : page,
         ),
       ),
     );
-    if (raised) {
+    if (raised && progress > 0.001) {
       pageCard = DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
@@ -706,14 +814,14 @@ class _ApDrawerState extends State<ApDrawer>
 
     return <Widget>[
       _buildMenu(opensFromLeft),
-      if (widget.style == ApDrawerStyle.stack)
+      if (widget.style == ApDrawerStyle.stack && progress > 0.001)
         for (var depth = 2; depth >= 1; depth--)
           _ghostCard(depth, progress, drawerPixelWidth, sign),
       Transform(
         alignment: _contentAlignment(opensFromLeft),
         transform: _contentMatrix(
           progress: progress,
-          scale: _scaleAnimation.value,
+          scale: _currentScale,
           drawerPixelWidth: drawerPixelWidth,
           sign: sign,
         ),
@@ -721,20 +829,21 @@ class _ApDrawerState extends State<ApDrawer>
           absorbing: _menuOpened && widget.disableContentTap,
           child: Stack(
             children: <Widget>[
-              Column(
-                children: <Widget>[
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: widget.shadowColor,
-                        borderRadius: BorderRadius.circular(
-                          _shadowBorderRadius,
+              if (progress > 0.001)
+                Column(
+                  children: <Widget>[
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: widget.shadowColor,
+                          borderRadius: BorderRadius.circular(
+                            _shadowBorderRadius,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               Padding(
                 padding: opensFromLeft
                     ? EdgeInsets.only(left: progress * _shadowOffset)
@@ -749,11 +858,11 @@ class _ApDrawerState extends State<ApDrawer>
   }
 
   /// Layers for the styles that keep the page still and lay a panel over it.
-  List<Widget> _overlayLayers(bool opensFromLeft) {
+  List<Widget> _overlayLayers(bool opensFromLeft, Widget page) {
     final p = _translationProgress;
     final content = ColoredBox(
       color: widget.contentColor,
-      child: SizedBox.expand(child: _page),
+      child: SizedBox.expand(child: page),
     );
     final scrimAlpha = switch (widget.style) {
       ApDrawerStyle.glass => 0.16,
@@ -770,13 +879,14 @@ class _ApDrawerState extends State<ApDrawer>
           child: content,
         ),
       ),
-      Positioned.fill(
-        child: IgnorePointer(
-          child: ColoredBox(
-            color: const Color(0xFF000000).withValues(alpha: scrimAlpha * p),
+      if (p > 0.001)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(
+              color: const Color(0xFF000000).withValues(alpha: scrimAlpha * p),
+            ),
           ),
         ),
-      ),
       Positioned.fill(child: _buildMenu(opensFromLeft)),
     ];
   }
@@ -785,6 +895,7 @@ class _ApDrawerState extends State<ApDrawer>
   void dispose() {
     _detachController(widget.controller);
     _animationController.dispose();
+    _menuScope.dispose();
     super.dispose();
   }
 }
@@ -1016,82 +1127,40 @@ class _ApDrawerMenu extends StatelessWidget {
     );
   }
 
-  /// Folds the menu in two along a crease that recedes in perspective, like a
-  /// sheet of paper, and flattens it as [p] reaches 1.
+  /// Swings the menu open as one sheet hinged on the screen edge.
   ///
-  /// Each half is pinned at the edge away from the crease, so the outer edge
-  /// stays at full height while the crease shrinks, which leaves the notches
-  /// at the top and bottom.
+  /// The widget tree is identical at every value of [p], so scroll position,
+  /// keys, and keyboard focus survive the entire animation.
   Widget _foldPanel(
-    BuildContext context,
     Widget content,
     double menuWidth,
     double p,
     BoxDecoration base,
   ) {
-    // Once fully open a single copy is shown, so scrolling and focus behave
-    // normally.
-    if (p >= 0.999) {
-      return SizedBox(
-        width: menuWidth,
-        child: DecoratedBox(decoration: base, child: content),
-      );
-    }
-
-    final segment = menuWidth / 2;
-    final theta = (math.pi / 2) * (1 - p);
-    final depth = 1 + perspective * segment * math.sin(theta);
-    // Each half is as wide as it looks after foreshortening, so the two meet
-    // exactly at the crease and the page can follow the menu's visible edge.
-    final boxWidth = segment * math.cos(theta) / depth;
-
-    Widget half({required bool left}) {
-      final pivot = left ? Alignment.centerLeft : Alignment.centerRight;
-      return SizedBox(
-        width: boxWidth,
-        child: OverflowBox(
-          minWidth: segment,
-          maxWidth: segment,
-          alignment: pivot,
-          child: Transform(
-            alignment: pivot,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, perspective)
-              ..rotateY(left ? -theta : theta),
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                color: const Color(0xFF000000)
-                    .withValues(alpha: (left ? 0.08 : 0.3) * (1 - p)),
-              ),
-              child: ClipRect(
-                child: Align(
-                  alignment: pivot,
-                  widthFactor: 0.5,
-                  // Each half is a copy, so keep them from sharing a primary
-                  // scroll controller or showing scrollbars.
-                  child: PrimaryScrollController.none(
-                    child: ScrollConfiguration(
-                      behavior: ScrollConfiguration.of(context)
-                          .copyWith(scrollbars: false),
-                      child: SizedBox(
-                        width: menuWidth,
-                        child: DecoratedBox(decoration: base, child: content),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+    return SizedBox(
+      width: menuWidth,
+      child: Transform(
+        alignment: opensFromLeft ? Alignment.centerLeft : Alignment.centerRight,
+        transform: Matrix4.identity()
+          ..setEntry(3, 2, perspective)
+          ..rotateY(-_sign * (math.pi / 2) * (1 - p)),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: opensFromLeft
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              end: opensFromLeft ? Alignment.centerRight : Alignment.centerLeft,
+              colors: <Color>[
+                const Color(0xFF000000).withValues(alpha: 0.06 * (1 - p)),
+                const Color(0xFF000000).withValues(alpha: 0.28 * (1 - p)),
+              ],
             ),
           ),
+          child: DecoratedBox(decoration: base, child: content),
         ),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[half(left: true), half(left: false)],
+      ),
     );
   }
 
@@ -1239,9 +1308,11 @@ class _ApDrawerMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final menuWidth = MediaQuery.sizeOf(context).width * widthFactor;
-    final inner = Padding(
-      padding: padding ?? const EdgeInsets.symmetric(vertical: 64),
-      child: _getMenu(_rows()),
+    final inner = RepaintBoundary(
+      child: Padding(
+        padding: padding ?? const EdgeInsets.symmetric(vertical: 64),
+        child: _getMenu(_rows()),
+      ),
     );
 
     if (_overlay) {
@@ -1262,23 +1333,22 @@ class _ApDrawerMenu extends StatelessWidget {
     }
 
     if (style == ApDrawerStyle.fold) {
+      final base = decoration ?? const BoxDecoration(color: Color(0xFFFFFFFF));
       return Material(
         type: MaterialType.transparency,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color:
-                backdropColor ?? decoration?.color ?? const Color(0xFF000000),
+            color: backdropColor ?? base.color ?? const Color(0xFFFFFFFF),
           ),
           child: Align(
             alignment: opensFromLeft
                 ? Alignment.centerLeft
                 : Alignment.centerRight,
             child: _foldPanel(
-              context,
               inner,
               menuWidth,
               progress.clamp(0.0, 1.0).toDouble(),
-              decoration ?? const BoxDecoration(color: Color(0xFFFFFFFF)),
+              base,
             ),
           ),
         ),
@@ -1442,11 +1512,10 @@ class _WipeEdgePainter extends CustomPainter {
       oldDelegate.opensFromLeft != opensFromLeft;
 }
 
-/// The visible width of a two-panel fold of [menuWidth] at [progress], after
-/// perspective foreshortening. The page is pushed aside by this amount.
+/// The visible width of the folding menu after perspective foreshortening. The
+/// page is pushed aside by this amount.
 double _foldWidth(double menuWidth, double progress, double perspective) {
-  final segment = menuWidth / 2;
   final theta = (math.pi / 2) * (1 - progress.clamp(0.0, 1.0).toDouble());
-  final depth = 1 + perspective * segment * math.sin(theta);
-  return 2 * segment * math.cos(theta) / depth;
+  final depth = 1 + perspective * menuWidth * math.sin(theta);
+  return menuWidth * math.cos(theta) / depth;
 }

@@ -1,5 +1,5 @@
-/// Animated side drawer with six transition styles, controller and gesture
-/// support, RTL layouts and a ready-made application shell.
+/// Animated side drawer with 14 transition styles, controller and gesture
+/// support, RTL layouts, keyboard accessibility and a ready-made app shell.
 library;
 
 export 'src/core/ap_drawer.dart';

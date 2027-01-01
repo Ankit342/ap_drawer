@@ -4,21 +4,37 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
   pull_request:
   workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Create GitHub Release from selected version tag"
+        required: false
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
-    name: Flutter package verification
+    name: Verify package & example
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -26,27 +42,118 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Show Flutter version
-        run: flutter --version
+      - name: Show Flutter and Dart versions
+        run: |
+          flutter --version
+          dart --version
 
       - name: Install package dependencies
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
 
       - name: Analyze package
         run: flutter analyze --no-fatal-infos
 
-      - name: Test package
+      - name: Test package with coverage
+        run: flutter test --coverage
+
+      - name: Upload test coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-test-coverage
+          path: coverage/lcov.info
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Analyze example
+        working-directory: example
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test example
+        working-directory: example
         run: flutter test
 
-      - name: Analyze and test example
+      - name: Build example web
         working-directory: example
-        run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test
+        run: flutter build web --release --base-href "/ap_drawer/"
 
       - name: Validate package publication
         run: flutter pub publish --dry-run
+
+      - name: CI summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## ap_drawer CI"
+            echo ""
+            echo "| Property | Value |"
+            echo "|---|---|"
+            echo "| Reference | $GITHUB_REF_NAME |"
+            echo "| Commit | $GITHUB_SHA |"
+            echo "| Status | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Create GitHub Release
+    needs: verify
+    if: >-
+      success() &&
+      github.workflow == 'CI' &&
+      github.ref_type == 'tag' &&
+      startsWith(github.ref_name, 'v') &&
+      (github.event_name == 'push' || inputs.create_release == true)
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate version tag matches pubspec.yaml
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PUBSPEC_VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d '\r')"
+          if [ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pubspec.yaml version $PUBSPEC_VERSION"
+            exit 1
+          fi
+          echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Extract changelog section
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          awk "/^## ${VERSION}$/{flag=1; next} /^## /{flag=0} flag" CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "Release v${VERSION} of ap_drawer." > release_notes.md
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            echo "Release ${{ github.ref_name }} already exists."
+          else
+            gh release create "${{ github.ref_name }}" \
+              --title "ap_drawer v${{ steps.version.outputs.version }}" \
+              --notes-file release_notes.md
+          fi

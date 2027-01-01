@@ -10,13 +10,24 @@ void main() {
     await tester.pumpWidget(const ShowcaseApp());
     await tester.pump();
 
-    expect(find.text('ap_drawer'), findsOneWidget);
-    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+    expect(find.text('ap_drawer'), findsWidgets);
 
-    await tester.tap(find.byIcon(Icons.menu_rounded));
+    final topBarMenu = find.descendant(
+      of: find.byType(ApShellTopBar),
+      matching: find.byIcon(Icons.menu_rounded),
+    );
+    expect(topBarMenu, findsOneWidget);
+
+    await tester.tap(topBarMenu);
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ApShellTopBar),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('choosing Arabic switches the layout to right-to-left', (

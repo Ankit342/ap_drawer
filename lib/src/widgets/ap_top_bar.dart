@@ -91,8 +91,16 @@ class ApTopBar extends StatelessWidget implements PreferredSizeWidget {
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
             child: Row(
               children: <Widget>[
-                if (logo != null) Flexible(child: logo!),
-                const Spacer(),
+                if (logo != null)
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: logo!,
+                    ),
+                  )
+                else
+                  const Spacer(),
+                const SizedBox(width: 12),
                 for (final action in actions) ...<Widget>[
                   action,
                   const SizedBox(width: 10),

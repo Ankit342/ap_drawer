@@ -1,117 +1,196 @@
-# ap_drawer
+<div align="center">
 
-[![Pub Version](https://img.shields.io/pub/v/ap_drawer?logo=dart)](https://pub.dev/packages/ap_drawer)
-[![Pub Points](https://img.shields.io/pub/points/ap_drawer)](https://pub.dev/packages/ap_drawer/score)
+# `ap_drawer`
+
+**Animated side drawer for Flutter with 14 GPU-friendly transitions, live mobile previews, custom drag thresholds, RTL-aligned bottom navigation, and keyboard focus accessibility.**
+
+[![Pub Version](https://img.shields.io/pub/v/ap_drawer?logo=dart&color=38bdf8)](https://pub.dev/packages/ap_drawer)
+[![Pub Points](https://img.shields.io/pub/points/ap_drawer?color=34d399)](https://pub.dev/packages/ap_drawer/score)
 [![CI](https://github.com/Ankit342/ap_drawer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ankit342/ap_drawer/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/Ankit342/ap_drawer)](https://github.com/Ankit342/ap_drawer/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/github/license/Ankit342/ap_drawer?color=818cf8)](https://github.com/Ankit342/ap_drawer/blob/main/LICENSE)
 
-An animated side drawer for Flutter with **14 transitions**, a ready-made
-**app shell** (top bar, animated bottom bar, language button, profile header,
-footer), full **theming**, **right-to-left** layouts and a **responsive web**
-experience.
+**[▶ Live Interactive Demo](https://ankit342.github.io/ap_drawer/)** · **[📦 pub.dev](https://pub.dev/packages/ap_drawer)** · **[🐛 Issue Tracker](https://github.com/Ankit342/ap_drawer/issues)** · **[🌐 ankitpoddar.dev](https://ankitpoddar.dev)**
 
-Created and maintained by **Ankit** ([@Ankit342](https://github.com/Ankit342)).
+Created and maintained by **Ankit Poddar** ([@Ankit342](https://github.com/Ankit342)).
 
-**[▶ Live demo](https://ankit342.github.io/ap_drawer/)** — open it, tap the menu
-button and try every transition on the *Menu styles* page.
+</div>
 
-<!--
-SHOWCASE — remove the comment markers once the files exist in doc/gifs/.
+---
 
-## Showcase
+## Visual Showcase (`v0.2.0`)
 
-| Slide | Tilt | Cube |
-|---|---|---|
-| ![Slide](doc/gifs/slide.gif) | ![Tilt](doc/gifs/tilt.gif) | ![Cube](doc/gifs/cube.gif) |
+Every screenshot below was captured directly from the live `ap_drawer` v0.2.0 web showcase.
 
-| Door | Float | Parallax |
-|---|---|---|
-| ![Door](doc/gifs/door.gif) | ![Float](doc/gifs/float.gif) | ![Parallax](doc/gifs/parallax.gif) |
+| Midnight Dark Overview | Light Theme Overview |
+| :---: | :---: |
+| ![Overview Dark](doc/screenshots/overview_dark.png) | ![Overview Light](doc/screenshots/overview_light.png) |
 
-| Stack | Pivot | Fold |
-|---|---|---|
-| ![Stack](doc/gifs/stack.gif) | ![Pivot](doc/gifs/pivot.gif) | ![Fold](doc/gifs/fold.gif) |
+| 3D `cube` Drawer Open | Single-Sheet `fold` Fixed |
+| :---: | :---: |
+| ![Cube Drawer Open](doc/screenshots/drawer_cube.png) | ![Fold Drawer Open](doc/screenshots/drawer_fold.png) |
 
-| Glass | Liquid | Reveal |
-|---|---|---|
-| ![Glass](doc/gifs/glass.gif) | ![Liquid](doc/gifs/liquid.gif) | ![Reveal](doc/gifs/reveal.gif) |
+| 14 Live Mobile Phone Previews | Interactive Playground |
+| :---: | :---: |
+| ![Styles Gallery](doc/screenshots/styles_gallery.png) | ![Drawer Playground](doc/screenshots/playground.png) |
 
-| Wipe | Classic (none) | Style picker |
-|---|---|---|
-| ![Wipe](doc/gifs/wipe.gif) | ![Classic](doc/gifs/none.gif) | ![Picker](doc/gifs/picker.gif) |
--->
+### Evidence: GitHub Issue #1 Fixed (RTL Bottom Bar Alignment)
+
+Previously in RTL layouts, the raised active indicator pill inverted relative to the active route. Both items and indices are now mirrored so the pill stays locked onto its matching destination across every transition:
+
+| RTL · `Home` Active (index `0`, right) | RTL · `Styles` Active (index `2`, left) |
+| :---: | :---: |
+| ![RTL Bottom Bar Home](doc/screenshots/bottom_bar_rtl_home.png) | ![RTL Bottom Bar Styles](doc/screenshots/bottom_bar_rtl_styles.png) |
+
+### Responsive Mobile Layout (`390×844`)
+
+<p align="center">
+  <img src="doc/screenshots/mobile_overview.png" alt="Mobile Overview 390x844" width="280" />
+</p>
+
+---
+
+## What's New in `v0.2.0` — Before vs. Now
+
+Here is how common tasks worked in `0.1.0` compared to what you can now do in `0.2.0`:
+
+### 1. Custom Drag Thresholds, Fling Velocity & Drag-to-Close
+
+**Before (`0.1.0`):** Fixed `0.4` drag threshold, no fling velocity override, and dragging an open drawer closed wasn't handled consistently.
+
+**Now (`0.2.0`):** Configure `dragThreshold` and `minFlingVelocity` directly on `ApDrawer`, `ApDrawerShell`, or `ApScaffold`. Releasing mid-drag keeps both translation and scale smooth and linear—no snapping or jumping.
+
+```dart
+// v0.2.0: full gesture control across ApDrawer, ApDrawerShell, and ApScaffold
+ApScaffold(
+  dragEnabled: true,
+  dragThreshold: 0.25,       // 25% drag commits opening (default: 0.4)
+  minFlingVelocity: 450,     // fast flick overrides threshold (default: 365 px/s)
+  animationDuration: const Duration(milliseconds: 360),
+  style: ApDrawerStyle.cube,
+  navItems: navItems,
+  body: const HomePage(),
+)
+```
+
+### 2. `fold` Style: Single Hinged 3D Sheet (No Split / No Accent Tint)
+
+**Before (`0.1.0`):** `fold` drew two separate copies of the menu in a `Row` while animating (which broke `GlobalKey`s inside menu items, reset scroll/focus state, and exposed a contrasting `theme.accentColor` stripe behind the folds inside `ApDrawerShell`).
+
+**Now (`0.2.0`):** `fold` renders as **one continuous hinged 3D sheet** with a subtle directional sheen and clean backdrop—the widget tree stays identical at every animation frame, so `GlobalKey`s, scroll positions, and keyboard focus all survive seamlessly.
+
+```dart
+// v0.2.0: GlobalKeys inside menu items now work safely with fold!
+ApDrawer(
+  style: ApDrawerStyle.fold,
+  items: <ApDrawerItem>[
+    ApDrawerItem(
+      key: myItemGlobalKey, // ✅ Safe in v0.2.0!
+      text: const Text('Dashboard'),
+      onPressed: () {},
+    ),
+  ],
+  content: const HomePage(),
+)
+```
+
+### 3. Keyboard Accessibility & Focus Restoration (Web & Desktop)
+
+**Before (`0.1.0`):** Off-screen menu items or covered page content could retain keyboard focus; pressing `Escape` did not return focus to the button that opened the drawer.
+
+**Now (`0.2.0`):** Built-in focus management moves focus into the drawer's `FocusScope` on open, traps `Tab` traversal inside the menu, excludes covered page content (`ExcludeFocus`), closes on `Escape`, and automatically restores focus to the trigger control. Covered by automated widget tests in [`test/ap_accessibility_test.dart`](test/ap_accessibility_test.dart).
+
+```dart
+// Works automatically with zero extra setup:
+// 1. Focus trigger button → press Enter to open
+// 2. Focus moves inside the drawer menu; Tab cycles within menu items
+// 3. Covered page content is excluded from focus traversal
+// 4. Press Escape → drawer closes & focus returns to the trigger button
+```
+
+### 4. RTL-Aligned & More Customizable `ApBottomBar`
+
+**Before (`0.1.0`):** In RTL layouts, the raised active pill appeared on the wrong side (Issue #1). Floating mode, labels, safe-area padding, elevation, and animation timing were hardcoded.
+
+**Now (`0.2.0`):** RTL mirroring keeps the indicator locked over its exact destination, and every key visual parameter is now optional & configurable:
+
+```dart
+Directionality(
+  textDirection: TextDirection.rtl,
+  child: ApBottomBar(
+    currentIndex: index,
+    onTap: (i) => setState(() => index = i),
+    floating: true,                                    // override responsive dock mode
+    showLabel: true,                                   // show or hide tab labels
+    useSafeArea: true,                                 // reserve bottom insets
+    cornerRadius: 24,
+    elevation: 6,
+    animationDuration: const Duration(milliseconds: 360),
+    animationCurve: Curves.easeInOutCubic,
+    items: items,
+  ),
+)
+```
+
+### 5. Style Category Filtering (`ApDrawerStyleCategory`)
+
+**Now (`0.2.0`):** Every `ApDrawerStyle` exposes `.category` (`classic`, `threeD`, `motion`, `creative`) alongside `.label`, `.description`, `.recommendedMinScale`, and `.isOverlay` for building filterable galleries and pickers.
+
+```dart
+final threeDStyles = ApDrawerStyle.values
+    .where((s) => s.category == ApDrawerStyleCategory.threeD)
+    .toList();
+```
+
+### 6. Smooth 60/120 FPS & Reduced Motion
+
+- `RepaintBoundary` isolation around page, menu, and bottom bar.
+- Cached page subtree inside `AnimatedBuilder` so the page doesn't rebuild per animation frame.
+- Zero off-screen shadow or ghost-card allocations when the drawer is closed.
+- Respects `MediaQuery.disableAnimationsOf(context)` for instant transitions when reduced motion is enabled.
+
+---
 
 ## Contents
 
-- [Features](#features)
+- [Visual Showcase (`v0.2.0`)](#visual-showcase-v020)
+- [What's New in `v0.2.0` — Before vs. Now](#whats-new-in-v020--before-vs-now)
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Quick start](#quick-start)
-- [Transitions](#transitions)
-- [Building blocks](#building-blocks)
-- [Using ApDrawerShell](#using-apdrawershell)
-- [Using ApDrawer directly](#using-apdrawer-directly)
-- [Menu items and expandable groups](#menu-items-and-expandable-groups)
-- [Letting users choose the transition](#letting-users-choose-the-transition)
-- [Theming and white-labelling](#theming-and-white-labelling)
-- [Safe areas](#safe-areas)
-- [Responsive layouts and the web](#responsive-layouts-and-the-web)
-- [Right-to-left and languages](#right-to-left-and-languages)
-- [Controlling the drawer from code](#controlling-the-drawer-from-code)
-- [Important notes](#important-notes)
-- [Example app](#example-app)
-- [API overview](#api-overview)
-- [Credits](#credits)
-- [License](#license)
+- [Quick Start](#quick-start)
+- [14 Transitions](#14-transitions)
+- [Building Blocks](#building-blocks)
+- [Using `ApDrawerShell`](#using-apdrawershell)
+- [Using `ApDrawer` Directly](#using-apdrawer-directly)
+- [Menu Items & Expandable Groups](#menu-items--expandable-groups)
+- [Letting Users Choose the Transition](#letting-users-choose-the-transition)
+- [Theming & White-Labelling](#theming--white-labelling)
+- [Safe Areas](#safe-areas)
+- [Right-to-Left & Languages](#right-to-left--languages)
+- [Controlling the Drawer from Code](#controlling-the-drawer-from-code)
+- [Important Notes (`material_ui`)](#important-notes-material_ui)
+- [Example App](#example-app)
+- [API Overview](#api-overview)
+- [Credits & License](#credits--license)
 
-## Features
-
-**Transitions**
-
-- Fourteen drawer transitions, from a classic overlay to 3D cube, frosted
-  glass, liquid and folding menus.
-- Page-moving styles *and* overlay styles where the page stays still.
-- Change the transition at runtime and persist the user's choice.
-- Animated previews of every transition, plus a ready-made picker widget.
-
-**Ready-made app shell**
-
-- `ApScaffold` — one widget with a top bar, body, bottom bar and drawer.
-- `ApDrawerShell` — add the drawer to any page you already have.
-- Animated top bar with logo area, actions, notification badge and a menu
-  button that morphs into a close icon.
-- Animated curved bottom bar that becomes a floating dock on wide screens.
-- Language button with a menu of languages (full or compact form).
-- Profile header, section captions, log-out footer and a painted logo.
-- Expandable menu groups, selected-item highlighting and menu icons.
-
-**Customisation**
-
-- `ApDrawerTheme` — colours, fonts and radii in one object, with a dark
-  variant and automatic contrast for icons and text.
-- `ApSafeArea` — decide which screen insets the menu keeps clear.
-- Left/right (start/end) drawer, drawer width, animation duration and curves,
-  edge dragging, tap-to-close, pinned header and footer.
-
-**Platform**
-
-- Responsive layouts for phones, tablets and large browser windows.
-- `Esc` closes the drawer, and mouse dragging works on desktop and web.
-- Right-to-left layouts.
-- Semantic labels for screen readers.
+---
 
 ## Requirements
 
 - Flutter **3.47** or newer (Dart **3.13** or newer).
-- The package is built on the new `material_ui` library, so import
-  `package:material_ui/material_ui.dart` in your app, as recent Flutter
-  versions recommend.
+- Built on the decoupled `material_ui` package (`package:material_ui/material_ui.dart`) with zero legacy `package:flutter/material.dart` imports in `ap_drawer`.
+- Runs on **Android**, **iOS**, and **Web** (with full runner projects inside `example/`).
 
 ## Installation
 
+```bash
+flutter pub add ap_drawer
+```
+
+Or add manually in `pubspec.yaml`:
+
 ```yaml
 dependencies:
-  ap_drawer: ^0.1.0
+  ap_drawer: ^0.2.0
   material_ui: ^1.11.1
 ```
 
@@ -120,9 +199,9 @@ import 'package:ap_drawer/ap_drawer.dart';
 import 'package:material_ui/material_ui.dart';
 ```
 
-## Quick start
+## Quick Start
 
-`ApScaffold` gives you a complete screen with a drawer in a few lines:
+`ApScaffold` gives you a complete responsive screen with a top bar, drawer, and optional bottom bar in just a few lines:
 
 ```dart
 class HomePage extends StatelessWidget {
@@ -133,6 +212,8 @@ class HomePage extends StatelessWidget {
     return ApScaffold(
       logo: const ApLogo(),
       style: ApDrawerStyle.cube,
+      dragEnabled: true,
+      dragThreshold: 0.35,
       navItems: <ApNavItem>[
         ApNavItem(
           id: 'home',
@@ -156,63 +237,56 @@ class HomePage extends StatelessWidget {
         onLogout: () {},
         versionText: 'Version 1.0.0',
       ),
-      body: const Center(child: Text('Hello, drawer!')),
+      body: const Center(child: Text('Hello, ap_drawer!')),
     );
   }
 }
 ```
 
-The menu button in the top bar opens the drawer. Tapping a menu item closes
-the drawer first and then calls its `onTap`.
-
-## Transitions
+## 14 Transitions
 
 Set one with `style:` (for example `ApDrawerStyle.liquid`).
 
-| Style | Kind | What it does |
-|---|---|---|
-| `slide` | Moves the page | The page glides aside and shrinks slightly. |
-| `tilt` | Moves the page | The page leans back in perspective. |
-| `cube` | Moves the page | Page and menu turn like two faces of a cube, sharing one edge. |
-| `door` | Moves the page | The page swings open on a hinge. |
-| `float` | Moves the page | The page drifts away as a tilted card. |
-| `parallax` | Moves the page | The page pushes aside and casts a shadow while the menu glides in behind it more slowly. |
-| `stack` | Moves the page | The page becomes a card on top of a deck of stacked cards. |
-| `pivot` | Moves the page | The page swings away around its bottom corner. |
-| `fold` | Moves the page | The menu folds open like a sheet of paper, its crease receding in perspective, while the page is pushed aside. The color behind the folds shows through the notches. |
-| `glass` | Overlay | A frosted-glass panel blurs what is behind it and floats inset from the screen edges. |
-| `liquid` | Overlay | The menu flows in with a liquid edge that settles flat. |
-| `reveal` | Overlay | The menu blooms open in a circle from the corner. |
-| `wipe` | Overlay | The menu is revealed by a diagonal mask that sweeps across it. |
-| `none` | Overlay | A plain side panel over a dimmed page, with no page animation. |
+| Style | Category | Kind | What it does |
+|---|---|---|---|
+| `slide` | Classic | Moves the page | Page glides aside and shrinks slightly. |
+| `none` | Classic | Overlay | Classic side panel over a dimmed page. |
+| `tilt` | 3D | Moves the page | Page leans back in perspective. |
+| `cube` | 3D | Moves the page | Page and menu turn like two faces of a cube sharing one edge. |
+| `door` | 3D | Moves the page | Page swings open on a hinge. |
+| `fold` | 3D | Moves the page | Menu swings open as a single hinged sheet in perspective. |
+| `float` | Motion | Moves the page | Page drifts away as a tilted card. |
+| `parallax` | Motion | Moves the page | Page pushes aside while the menu glides in behind more slowly. |
+| `stack` | Motion | Moves the page | Page becomes a card on top of a stacked deck. |
+| `pivot` | Motion | Moves the page | Page swings away around its bottom corner. |
+| `glass` | Creative | Overlay | Frosted-glass panel blurs what is behind it. |
+| `liquid` | Creative | Overlay | Menu flows in with a liquid curved edge that settles flat. |
+| `reveal` | Creative | Overlay | Menu blooms open in a circle from the corner. |
+| `wipe` | Creative | Overlay | Menu is revealed by a diagonal mask sweeping across it. |
 
-*Overlay* styles keep the page where it is and lay the menu on top. Each style
-also exposes a `label`, a `description`, a `recommendedMinScale` and an
-`isOverlay` flag through the `ApDrawerStyleInfo` extension.
-
-## Building blocks
+## Building Blocks
 
 Everything is exported from `package:ap_drawer/ap_drawer.dart`.
 
 | Widget | Purpose |
 |---|---|
-| `ApScaffold` | Complete page: top bar, body, bottom bar and drawer. |
-| `ApDrawerShell` | Wraps any page in the drawer and builds the menu from `ApNavItem`s. |
-| `ApDrawer` | The low-level drawer widget for full control. |
-| `ApTopBar` / `ApShellTopBar` | App bar with logo, actions and the menu button. The shell version connects to the drawer by itself. |
-| `ApTopBarAction` | Square icon button with an optional unread badge (`badgeCount`). |
-| `ApMenuButton` | Menu button that morphs into a close icon. |
-| `ApLanguageButton` | Language chooser with a popup menu; `compact` for narrow screens. |
-| `ApBottomBar` | Animated curved bottom navigation bar. |
-| `ApNavTile` / `ApExpandableNavTile` | Menu rows, plain or expandable. |
-| `ApProfileHeader` | User card with a network avatar and an initials fallback. |
-| `ApDrawerFooter` | Card with a log-out button and a version line. |
+| `ApScaffold` | Complete page: top bar, body, bottom bar, and drawer. |
+| `ApDrawerShell` | Wraps any existing page in the drawer built from `ApNavItem`s. |
+| `ApDrawer` | Low-level drawer widget for full control. |
+| `ApTopBar` / `ApShellTopBar` | App bar with logo, actions, and morphing menu button. |
+| `ApTopBarAction` | Square icon button with optional unread badge (`badgeCount`). |
+| `ApMenuButton` | Animated menu button that morphs into a close icon. |
+| `ApLanguageButton` | Language chooser with popup menu (`compact` mode for phones). |
+| `ApBottomBar` | RTL-aligned animated curved bottom navigation bar. |
+| `ApNavTile` / `ApExpandableNavTile` | Plain and expandable navigation rows. |
+| `ApProfileHeader` | User card with network avatar and initials fallback. |
+| `ApDrawerFooter` | Footer card with action button and version label. |
 | `ApSectionTitle` | Small caption with an accent bar. |
-| `ApLogo` | Painted logo mark with a wordmark, themed by your brand colours. |
-| `ApDrawerStylePicker` | Grid of animated previews that lets users choose a transition. |
-| `ApDrawerStylePreview` | A single looping miniature of a transition. |
+| `ApLogo` | Painted logo mark and themed wordmark. |
+| `ApDrawerStylePicker` | Grid of animated previews to pick a transition. |
+| `ApDrawerStylePreview` | Looping miniature preview of a single transition. |
 
-## Using ApDrawerShell
+## Using `ApDrawerShell`
 
 Already have a `Scaffold`? Wrap it in `ApDrawerShell`:
 
@@ -220,6 +294,9 @@ Already have a `Scaffold`? Wrap it in `ApDrawerShell`:
 ApDrawerShell(
   items: navItems,
   style: ApDrawerStyle.parallax,
+  dragEnabled: true,
+  dragThreshold: 0.35,
+  minFlingVelocity: 400,
   header: const ApProfileHeader(name: 'Alex Morgan'),
   footer: ApDrawerFooter(onLogout: signOut),
   sectionTitle: 'Navigation',
@@ -231,17 +308,9 @@ ApDrawerShell(
 );
 ```
 
-`ApShellTopBar` finds the shell automatically, so its menu button opens and
-closes the drawer and shows the right icon.
+## Using `ApDrawer` Directly
 
-Useful `ApDrawerShell` options: `direction`, `maxDrawerWidth`,
-`animationDuration`, `dragEnabled`, `menuSafeArea`, `theme`,
-`styleController` and `onDrawerChanged`.
-
-## Using ApDrawer directly
-
-For full control, use `ApDrawer` with an `ApDrawerController`. The drawer
-swaps page widgets; it does not push `Navigator` routes.
+For full control, pair `ApDrawer` with an `ApDrawerController`:
 
 ```dart
 final controller = ApDrawerController(
@@ -268,37 +337,20 @@ Widget build(BuildContext context) {
       controller: controller,
       style: ApDrawerStyle.glass,
       direction: ApDrawerDirection.end,
+      dragThreshold: 0.3,
+      minFlingVelocity: 365,
     ),
   );
 }
 ```
 
-Open or close the nearest drawer from any descendant:
+Open, close, or toggle from any descendant:
 
 ```dart
 ApDrawer.of(context)?.toggle();
 ```
 
-The controller can also change items and pages at runtime: `addItem`,
-`removeItem`, `clearItems`, `refreshItems`, `selectItem(alias)`,
-`replacePage`, and optional page history with `maintainPageHistory`,
-`canGoBack`, `goBack` and `clearHistory`.
-
-You can also use `ApDrawer` with plain `content:` and no controller when
-your app handles navigation elsewhere.
-
-Other `ApDrawer` options: `drawerWidth`, `minScale`, `borderRadius`,
-`shadowColor`, `shadowOffset`, `disableContentTap`, `dragEnabled`,
-`edgeDragWidth`, `animationDuration`, `slideCurve`, `scaleCurve`,
-`animateItems`, `perspective`, `contentColor`, `decoration`, `header`,
-`footer`, `headerPinned`, `footerPinned`, `scrollable`,
-`centerScrollableItems`, `menuPadding`, `semanticLabel` and
-`onDrawerChanged`.
-
-## Menu items and expandable groups
-
-`ApNavItem` is plain data, so the package never depends on your router or
-state management:
+## Menu Items & Expandable Groups
 
 ```dart
 ApNavItem(
@@ -312,163 +364,106 @@ ApNavItem(
 );
 ```
 
-An item with `children` becomes an expandable group (one open at a time, and
-collapsed again when the drawer closes). Use `leading` for a custom icon
-widget such as an image or SVG, and `trailing` to replace the chevron.
-
-## Letting users choose the transition
+## Letting Users Choose the Transition
 
 ```dart
 final styles = ApDrawerStyleController(
-  initial: ApDrawerStyle.slide,
-  onChanged: (style) => save(style.name), // persist it any way you like
+  initial: ApDrawerStyle.cube,
+  onChanged: (style) => save(style.name),
 );
 
-// Restore a saved value at startup, without triggering onChanged.
 styles.restore(savedName);
-
-// Use it in the scaffold or shell…
-ApScaffold(styleController: styles, /* … */);
-
-// …and let people pick with live previews.
+ApScaffold(styleController: styles, /* ... */);
 ApDrawerStylePicker(controller: styles);
 ```
 
-Changing the controller re-animates the drawer in the new style
-immediately. `ApDrawerStyleController.parse(name)` turns a stored string back
-into a style.
-
-## Theming and white-labelling
+## Theming & White-Labelling
 
 ```dart
 ApDrawerThemeScope(
   theme: const ApDrawerTheme(
-    primaryColor: Color(0xFF0F5132),
-    accentColor: Color(0xFFE9B949),
-    highlightColor: Color(0xFF2E9E6B),
-    fontFamily: 'Poppins',
+    primaryColor: Color(0xFF0EA5E9),
+    accentColor: Color(0xFF818CF8),
+    highlightColor: Color(0xFF38BDF8),
+    fontFamily: 'Inter',
   ),
   child: MyApp(),
 );
 ```
 
-- `ApDrawerTheme()` works with no arguments; `ApDrawerTheme.dark()` is a dark
-  variant; `copyWith` tweaks any field.
-- Controls colours, `fontFamily`/`fontPackage`, and the radii of tiles,
-  panels and the page.
-- `onPrimaryColor` picks a readable colour on top of your primary colour, so
-  icons and text stay legible in light and dark themes.
-- Pass `theme:` directly to `ApScaffold` or `ApDrawerShell`, or provide it
-  once with `ApDrawerThemeScope`.
+`ApDrawerTheme()` works out of the box, `ApDrawerTheme.dark()` provides a dark theme, and `copyWith` lets you customize any token. `onPrimaryColor` automatically picks legible foreground contrast.
 
-## Safe areas
-
-`ApSafeArea` decides which screen insets (notch, status bar, home indicator,
-rounded corners) the menu keeps clear:
+## Safe Areas
 
 ```dart
 ApScaffold(
-  menuSafeArea: const ApSafeArea.all(),                 // all four sides
-  // menuSafeArea: const ApSafeArea.none(),             // edge to edge
-  // menuSafeArea: const ApSafeArea(left: true),        // pick sides
-  // menuSafeArea: const ApSafeArea(
-  //   minimum: EdgeInsets.symmetric(vertical: 32),     // extra breathing room
-  // ),
-  // …
+  menuSafeArea: const ApSafeArea.all(),   // or .standard / .none()
+  // ...
 );
 ```
 
-The default, `ApSafeArea.standard`, keeps the top and bottom insets clear and
-adds at least 16 px of margin above and below the menu.
+## Right-to-Left & Languages
 
-## Responsive layouts and the web
+`ApDrawerDirection.start` opens from the left in LTR and from the right in RTL (`ApDrawerDirection.end` does the opposite). `ApLanguage` includes `english`, `spanish`, `french`, and `arabic` presets out of the box.
 
-- **Top bar:** content is centered up to `topBarMaxWidth`; match it to your
-  page width so the bar and the page line up. `ApLanguageButton(compact: true)`
-  saves space on narrow screens.
-- **Bottom bar:** attached to the bottom edge on phones and tablets, and a
-  floating, centered dock with rounded corners from `floatingBreakpoint`
-  (900 px by default). Tune it with `maxWidth`, `cornerRadius` and
-  `floatingMargin`.
-- **Desktop and web:** the menu width is capped by `maxDrawerWidth`, `Esc`
-  closes the drawer, and mouse dragging works.
-- The [example app](example) shows a full responsive setup.
-
-## Right-to-left and languages
-
-`direction: ApDrawerDirection.start` follows the ambient text direction (left
-in LTR, right in RTL). Use `ApDrawerDirection.end` for the opposite side.
-Menu rows, borders and spacing use directional geometry, so layouts mirror
-correctly.
-
-`ApLanguage` describes a language entry (`code`, `name`, `flag`, `region`)
-and includes ready-made `english`, `spanish`, `french` and `arabic` values.
-`ApLanguageButton` reports the chosen code, and you decide how to localise
-your app.
-
-## Controlling the drawer from code
+## Controlling the Drawer from Code
 
 ```dart
-final shell = ApDrawerShell.of(context);   // or maybeOf(context)
+final shell = ApDrawerShell.of(context);
 shell.openDrawer();
 shell.toggleDrawer();
 await shell.closeDrawer();
 
-shell.isDrawerOpen;                        // current state
-shell.isOpenNotifier;                      // ValueNotifier<bool> to listen to
+shell.isDrawerOpen;
+shell.isOpenNotifier;
 ```
 
-## Important notes
+## Important Notes (`material_ui`)
 
-- **Fold and `GlobalKey`s.** While it animates, the `fold` style draws the
-  menu in two halves, so avoid `GlobalKey`s inside menu items when you use it.
-  Once the drawer is fully open a single copy is shown. The color visible in
-  the notches is `ApDrawer.backdropColor` (the shell uses your theme's
-  accent color).
-- **`ApBottomBar` and `material_ui`.** The bottom bar is built on the
-  `curved_navigation_bar_pro` package. If your app runs on `material_ui` and
-  the bar reports missing theme or localization data, wrap your app in
-  `MaterialUiCompatibilityBridge`. Put any `Directionality` *inside* the
-  bridge, because the bridge installs its own `Localizations`.
-- Both packages need Flutter 3.47 or newer.
+`ApBottomBar` builds on [`curved_navigation_bar_pro`](https://pub.dev/packages/curved_navigation_bar_pro), which still reads legacy Material `Theme`/`Localizations` internally. If your app runs on decoupled `package:material_ui`, wrap your `MaterialApp.builder` child in `MaterialUiCompatibilityBridge`, placing any `Directionality` override **inside** the bridge:
 
-## Example app
+```dart
+builder: (context, child) => MaterialUiCompatibilityBridge(
+  child: ApDrawerThemeScope(
+    theme: theme,
+    child: Directionality(
+      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+      child: child!,
+    ),
+  ),
+),
+```
 
-A full showcase with mock data and network images lives in [`example/`](example):
+## Example App
+
+A full interactive showcase lives in [`example/`](example) with Android, iOS, and Web runner projects:
 
 ```bash
 cd example
 flutter pub get
-flutter run -d chrome
+flutter run -d chrome   # or android / ios
 ```
 
-It shows every transition, the style picker, four languages (including
-Arabic for RTL), three brand palettes, a dark theme, the animated bottom bar
-and a layout that adapts from phone to desktop.
+The showcase is structured cleanly into `screens/`, `state/`, `theme/`, and `widgets/`:
+- **Overview** — Hero menubar showcase with live phone preview, install command, and v0.2.0 highlights.
+- **Styles** — Searchable, category-filtered gallery of 14 live interactive mobile phone previews.
+- **Playground** — Live sliders for `dragThreshold`, `minFlingVelocity`, width, duration, radius, RTL/LTR, and palettes with copyable Dart code.
+- **Bottom Bar** — Dedicated RTL lab proving Issue #1 is resolved.
+- **Settings** — Dark/light theme, brand palettes, language selector (`EN`, `ES`, `FR`, `AR`), and badge counter.
 
-## API overview
+## API Overview
 
 | Area | Main types |
 |---|---|
 | Drawer core | `ApDrawer`, `ApDrawerController`, `ApDrawerItem`, `ApDrawerControl`, `ApDrawerDirection` |
-| Transitions | `ApDrawerStyle`, `ApDrawerStyleController`, `ApDrawerStyleInfo`, `ApDrawerStylePicker`, `ApDrawerStylePreview` |
+| Transitions | `ApDrawerStyle`, `ApDrawerStyleCategory`, `ApDrawerStyleController`, `ApDrawerStyleInfo`, `ApDrawerStylePicker`, `ApDrawerStylePreview` |
 | App shell | `ApScaffold`, `ApDrawerShell`, `ApShellTopBar` |
 | Menu data | `ApNavItem`, `ApNavChild`, `ApExpandableState`, `ApSafeArea` |
 | Widgets | `ApTopBar`, `ApTopBarAction`, `ApMenuButton`, `ApBottomBar`, `ApBottomBarItem`, `ApLanguageButton`, `ApLanguage`, `ApNavTile`, `ApExpandableNavTile`, `ApNavIconBox`, `ApProfileHeader`, `ApDrawerFooter`, `ApSectionTitle`, `ApLogo` |
 | Theming | `ApDrawerTheme`, `ApDrawerThemeScope` |
 
-## Credits
+## Credits & License
 
-`ap_drawer` is created and maintained by **Ankit**
-([@Ankit342](https://github.com/Ankit342)).
-
-The animated bottom bar uses the
-[`curved_navigation_bar_pro`](https://pub.dev/packages/curved_navigation_bar_pro)
-package.
-
-Bug reports and feature requests are welcome in the
-[issue tracker](https://github.com/Ankit342/ap_drawer/issues).
-
-## License
-
-Released under the [MIT License](LICENSE).
+- Built and maintained by **[Ankit Poddar](https://ankitpoddar.dev)** ([@Ankit342](https://github.com/Ankit342)).
+- Animated curved bottom bar powered by [`curved_navigation_bar_pro`](https://pub.dev/packages/curved_navigation_bar_pro).
+- Released under the [MIT License](LICENSE).

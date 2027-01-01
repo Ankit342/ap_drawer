@@ -30,10 +30,13 @@ class ApBottomBarItem {
 /// so it behaves like a floating dock instead of stretching across a monitor.
 /// On phones and tablets it stays attached to the bottom edge.
 ///
+/// In right-to-left layouts, items and the raised active indicator are both
+/// mirrored so the active pill always stays aligned with its tab.
+///
 /// If your app runs on `material_ui` and the bar reports missing theme or
 /// localization data, wrap your app in `MaterialUiCompatibilityBridge`.
 class ApBottomBar extends StatelessWidget {
-  /// Creates a bottom bar with two to six [items].
+  /// Creates a bottom bar with at least two [items].
   const ApBottomBar({
     required this.items,
     required this.currentIndex,
@@ -45,14 +48,20 @@ class ApBottomBar extends StatelessWidget {
     this.cornerRadius = 22,
     this.floatingBreakpoint = 900,
     this.floatingMargin = 18,
+    this.floating,
     this.haptics = true,
+    this.showLabel = true,
+    this.useSafeArea = true,
+    this.elevation = 6,
+    this.animationDuration = const Duration(milliseconds: 360),
+    this.animationCurve = Curves.easeInOutCubic,
     super.key,
-  });
+  }) : assert(items.length >= 2, 'ApBottomBar requires at least two items.');
 
-  /// The destinations, between two and six.
+  /// The destinations, typically between two and six.
   final List<ApBottomBarItem> items;
 
-  /// Index of the selected destination.
+  /// Index of the selected destination (clamped safely to the valid range).
   final int currentIndex;
 
   /// Called with the index of the tapped destination.
@@ -72,7 +81,7 @@ class ApBottomBar extends StatelessWidget {
   /// Widest the bar may become, in logical pixels.
   final double maxWidth;
 
-  /// Radius of the top corners of the bar.
+  /// Radius of the top corners of the bar (and bottom corners when floating).
   final double cornerRadius;
 
   /// Screen width from which the bar floats above the bottom edge.
@@ -81,8 +90,27 @@ class ApBottomBar extends StatelessWidget {
   /// Gap between a floating bar and the bottom edge.
   final double floatingMargin;
 
+  /// Explicit override for floating dock mode. When `null`, floats from
+  /// [floatingBreakpoint].
+  final bool? floating;
+
   /// Whether tapping an item gives haptic feedback.
   final bool haptics;
+
+  /// Whether destination labels are shown below each icon.
+  final bool showLabel;
+
+  /// Whether to reserve bottom safe-area insets.
+  final bool useSafeArea;
+
+  /// Shadow elevation of the curved bar.
+  final double elevation;
+
+  /// Duration of the notch transition animation.
+  final Duration animationDuration;
+
+  /// Curve of the notch transition animation.
+  final Curve animationCurve;
 
   @override
   Widget build(BuildContext context) {
@@ -94,25 +122,36 @@ class ApBottomBar extends StatelessWidget {
             ? const Color(0xFF0E1625)
             : const Color(0xFFFFFFFF));
 
+    final safeIndex = currentIndex.clamp(0, items.length - 1).toInt();
+
+    // CurvedNavigationBarPro mirrors its item Row in RTL but positions the
+    // raised indicator from the left. Force LTR on the underlying bar and
+    // mirror both item order and indices here so the indicator always aligns
+    // with the active tab across every transition.
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    int mirror(int index) => rtl ? items.length - 1 - index : index;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth;
         final width = available.isFinite && available > maxWidth
             ? maxWidth
             : available;
-        final floating = available.isFinite && available >= floatingBreakpoint;
+        final isFloating =
+            floating ?? (available.isFinite && available >= floatingBreakpoint);
 
         Widget bar = CurvedNavigationBarPro(
           items: <CurvedNavigationItemPro>[
-            for (final item in items)
+            for (var i = 0; i < items.length; i++)
               CurvedNavigationItemPro(
-                inactiveIcon: item.icon,
-                activeIcon: item.activeIcon ?? item.icon,
-                label: item.label,
+                inactiveIcon: items[mirror(i)].icon,
+                activeIcon:
+                    items[mirror(i)].activeIcon ?? items[mirror(i)].icon,
+                label: items[mirror(i)].label,
               ),
           ],
-          currentIndex: currentIndex,
-          onTap: onTap,
+          currentIndex: mirror(safeIndex),
+          onTap: (index) => onTap(mirror(index)),
           backgroundColor: background,
           activeColor: foreground,
           activeIconColor: activeIconColor ?? background,
@@ -124,10 +163,10 @@ class ApBottomBar extends StatelessWidget {
           notchShoulderRadius: 12,
           cornerRadius: cornerRadius,
           contentPadding: 8,
-          elevation: 6,
+          elevation: elevation,
           shadowColor: theme.shadowColor.withValues(alpha: 0.35),
-          animationDuration: const Duration(milliseconds: 360),
-          animationCurve: Curves.easeInOutCubic,
+          animationDuration: animationDuration,
+          animationCurve: animationCurve,
           activeTextStyle: theme.textStyle(
             fontSize: 11,
             fontWeight: FontWeight.w800,
@@ -139,7 +178,8 @@ class ApBottomBar extends StatelessWidget {
             color: foreground,
             height: 1.2,
           ),
-          showLabel: true,
+          showLabel: showLabel,
+          useSafeArea: useSafeArea,
           inactiveIconSize: 24,
           activeIconSize: 28,
           hapticFeedback: haptics
@@ -147,7 +187,9 @@ class ApBottomBar extends StatelessWidget {
               : CNBPHapticFeedback.none,
         );
 
-        if (floating) {
+        bar = Directionality(textDirection: TextDirection.ltr, child: bar);
+
+        if (isFloating) {
           // Round the bottom corners too, so the dock reads as a floating pill.
           bar = ClipRRect(
             borderRadius: BorderRadius.vertical(
@@ -160,8 +202,11 @@ class ApBottomBar extends StatelessWidget {
         return Align(
           heightFactor: 1,
           child: Padding(
-            padding: EdgeInsets.only(bottom: floating ? floatingMargin : 0),
-            child: SizedBox(width: width.isFinite ? width : null, child: bar),
+            padding: EdgeInsets.only(bottom: isFloating ? floatingMargin : 0),
+            child: SizedBox(
+              width: width.isFinite ? width : null,
+              child: RepaintBoundary(child: bar),
+            ),
           ),
         );
       },

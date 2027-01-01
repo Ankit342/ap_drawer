@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ap_drawer.dart';
@@ -35,6 +34,8 @@ class ApDrawerShell extends StatefulWidget {
     this.maxDrawerWidth = 320,
     this.animationDuration = const Duration(milliseconds: 520),
     this.dragEnabled = false,
+    this.dragThreshold = 0.4,
+    this.minFlingVelocity = 365,
     this.menuSafeArea = ApSafeArea.standard,
     this.onDrawerChanged,
   });
@@ -78,6 +79,12 @@ class ApDrawerShell extends StatefulWidget {
 
   /// Whether the drawer can be opened and closed by dragging.
   final bool dragEnabled;
+
+  /// See [ApDrawer.dragThreshold].
+  final double dragThreshold;
+
+  /// See [ApDrawer.minFlingVelocity].
+  final double minFlingVelocity;
 
   /// Which screen insets the menu keeps clear. Defaults to
   /// [ApSafeArea.standard]: top and bottom insets plus 16 px of margin.
@@ -223,64 +230,47 @@ class ApDrawerShellState extends State<ApDrawerShell> {
         : (menuWidth / screenWidth).clamp(0.1, 0.9).toDouble();
     final padding = MediaQuery.paddingOf(context);
 
-    return CallbackShortcuts(
-      bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): _closeIfOpen,
+    return PopScope(
+      canPop: !_isOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _drawer?.close();
+        }
       },
-      child: Focus(
-        autofocus: true,
-        skipTraversal: true,
-        child: PopScope(
-          canPop: !_isOpen,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) {
-              _drawer?.close();
-            }
+      child: ApDrawer(
+        direction: widget.direction,
+        drawerWidth: fraction,
+        style: style,
+        animateItems: true,
+        minScale: style.recommendedMinScale,
+        borderRadius: theme.contentRadius,
+        shadowOffset: 0,
+        shadowBorderRadius: theme.contentRadius + 2,
+        shadowColor: theme.shadowColor.withValues(alpha: 0.2),
+        scaleCurve: Curves.easeOutCubic,
+        slideCurve: Curves.easeInOutCubic,
+        animationDuration: widget.animationDuration,
+        dragEnabled: widget.dragEnabled,
+        dragThreshold: widget.dragThreshold,
+        minFlingVelocity: widget.minFlingVelocity,
+        disableContentTap: true,
+        menuPadding: widget.menuSafeArea.resolve(padding),
+        decoration: BoxDecoration(color: theme.drawerBackground),
+        contentColor: theme.pageBackground,
+        onDrawerChanged: _handleDrawerChanged,
+        header: _buildHeader(),
+        items: _buildItems(),
+        footer: widget.footer,
+        footerPinned: false,
+        headerPinned: true,
+        content: Builder(
+          builder: (innerContext) {
+            _drawer = ApDrawer.of(innerContext);
+            return widget.content;
           },
-          child: ApDrawer(
-            direction: widget.direction,
-            drawerWidth: fraction,
-            style: style,
-            animateItems: true,
-            minScale: style.recommendedMinScale,
-            borderRadius: theme.contentRadius,
-            shadowOffset: 0,
-            shadowBorderRadius: theme.contentRadius + 2,
-            shadowColor: theme.shadowColor.withValues(alpha: 0.2),
-            scaleCurve: Curves.easeOutCubic,
-            slideCurve: Curves.easeInOutCubic,
-            animationDuration: widget.animationDuration,
-            dragEnabled: widget.dragEnabled,
-            disableContentTap: true,
-            menuPadding: widget.menuSafeArea.resolve(padding),
-            decoration: BoxDecoration(color: theme.drawerBackground),
-            contentColor: theme.pageBackground,
-            backdropColor: style == ApDrawerStyle.fold
-                ? theme.accentColor
-                : null,
-            onDrawerChanged: _handleDrawerChanged,
-            header: _buildHeader(),
-            items: _buildItems(),
-            footer: widget.footer,
-            footerPinned: false,
-            headerPinned: true,
-            content: Builder(
-              builder: (innerContext) {
-                _drawer = ApDrawer.of(innerContext);
-                return widget.content;
-              },
-            ),
-          ),
         ),
       ),
     );
-  }
-
-  void _closeIfOpen() {
-    final drawer = _drawer;
-    if (drawer != null && drawer.isOpen) {
-      drawer.close();
-    }
   }
 
   @override

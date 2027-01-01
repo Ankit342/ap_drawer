@@ -3,11 +3,31 @@ name: ap_drawer
 description: >-
   Animated side drawer for Flutter with 14 transitions, a ready-made app shell,
   theming, RTL layouts and web support.
-version: 0.1.0
+version: 0.2.0
 
 homepage: https://github.com/Ankit342/ap_drawer
 repository: https://github.com/Ankit342/ap_drawer
 issue_tracker: https://github.com/Ankit342/ap_drawer/issues
+
+screenshots:
+  - description: 'Showcase overview in Midnight dark theme with live 3D Cube phone preview'
+    path: doc/screenshots/overview_dark.png
+  - description: 'Showcase overview in light theme'
+    path: doc/screenshots/overview_light.png
+  - description: '3D Cube drawer transition open'
+    path: doc/screenshots/drawer_cube.png
+  - description: 'Fixed single-sheet Fold drawer transition (no split or accent backdrop)'
+    path: doc/screenshots/drawer_fold.png
+  - description: 'Gallery of 14 live interactive mobile phone previews with search and category filters'
+    path: doc/screenshots/styles_gallery.png
+  - description: 'Interactive Playground for dragThreshold, minFlingVelocity, width, duration, and radius'
+    path: doc/screenshots/playground.png
+  - description: 'RTL Bottom Bar fix (#1): active pill aligned over Home (index 0, right side)'
+    path: doc/screenshots/bottom_bar_rtl_home.png
+  - description: 'RTL Bottom Bar fix (#1): active pill aligned over Styles (index 2, left side)'
+    path: doc/screenshots/bottom_bar_rtl_styles.png
+  - description: 'Responsive mobile viewport layout (390x844)'
+    path: doc/screenshots/mobile_overview.png
 
 topics:
   - drawer

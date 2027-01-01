@@ -2,13 +2,12 @@ name: Deploy web demo
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -16,31 +15,72 @@ concurrency:
 
 jobs:
   build:
+    name: Build Flutter web demo
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+    timeout-minutes: 30
 
-      - uses: subosito/flutter-action@v2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Build the example for the web
-        working-directory: example
-        run: |
-          flutter pub get
-          flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - name: Install package dependencies
+        run: flutter pub get
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Install example dependencies
+        working-directory: example
+        run: flutter pub get
+
+      - name: Build example web demo
+        working-directory: example
+        env:
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
+        run: |
+          flutter build web \
+            --release \
+            --base-href "/${REPOSITORY_NAME}/"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: example/build/web
 
   deploy:
+    name: Deploy to GitHub Pages
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Deployment summary
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          {
+            echo "## ap_drawer Web Demo Deployed"
+            echo "- Live URL: $PAGE_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

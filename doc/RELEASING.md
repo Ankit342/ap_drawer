@@ -1,30 +1,32 @@
-# Releasing ap_drawer
+# Releasing `ap_drawer`
 
-## One-time setup
+Publishing to pub.dev, creating a GitHub Release, and deploying the live web
+demo are fully automated via GitHub Actions.
 
-1. Create the repository `Ankit342/ap_drawer` on GitHub (public, empty).
-2. Push the code (see the root instructions you were given).
-3. In the repository: **Settings → Pages → Source: GitHub Actions** so the web
-   demo can deploy.
-4. Publish version `0.1.0` **manually once**:
-   `flutter pub publish --dry-run`, then `flutter pub publish`.
-5. On pub.dev open the package → **Admin → Automated publishing → Enable
-   publishing from GitHub Actions**:
+## One-time pub.dev setup
+
+1. Open <https://pub.dev/packages/ap_drawer/admin>.
+2. Under **Automated publishing**, enable **GitHub Actions**:
    - Repository: `Ankit342/ap_drawer`
    - Tag pattern: `v{{version}}`
-   - (Optional) require the GitHub environment `pub.dev`.
+   - Environment: `pub.dev` (create this environment in GitHub Settings → Environments)
 
-## Every later release
+## Cutting a release (e.g. `0.2.0`)
 
-1. Change `version:` in `pubspec.yaml` and add a section to `CHANGELOG.md`.
-2. Run `dart format .`, `flutter analyze` and `flutter test`.
-3. Commit and push to `main`.
-4. Tag and push the tag:
+1. Bump `version:` in `pubspec.yaml`, add a `## 0.2.0` section in `CHANGELOG.md`,
+   and update the version snippet in `README.md`.
+2. Commit and push to `main` (this automatically deploys the GitHub Pages demo):
 
    ```bash
-   git tag v0.1.1
-   git push origin v0.1.1
+   git add -A
+   git commit -m "Release v0.2.0"
+   git push origin main
    ```
 
-The `Publish to pub.dev` workflow checks everything again and publishes. The
-tag must match the version in `pubspec.yaml`.
+3. Tag the release and push the tag (this runs CI, creates the GitHub Release
+   from `CHANGELOG.md`, and publishes to pub.dev via OIDC):
+
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```

@@ -1,5 +1,25 @@
 import '../core/ap_drawer.dart';
 
+/// Broad grouping for filtering [ApDrawerStyle] entries in pickers/galleries.
+enum ApDrawerStyleCategory {
+  /// Standard glide and overlay panels.
+  classic('Classic'),
+
+  /// Perspective 3D transitions.
+  threeD('3D'),
+
+  /// Depth and motion-driven transitions.
+  motion('Motion'),
+
+  /// Clipping, blur, and fluid visual reveals.
+  creative('Creative');
+
+  const ApDrawerStyleCategory(this.label);
+
+  /// Human-readable category name.
+  final String label;
+}
+
 /// Human-readable metadata for each [ApDrawerStyle].
 extension ApDrawerStyleInfo on ApDrawerStyle {
   /// Short display name.
@@ -20,6 +40,23 @@ extension ApDrawerStyleInfo on ApDrawerStyle {
     ApDrawerStyle.wipe => 'Wipe',
   };
 
+  /// Category used for grouping and filtering styles.
+  ApDrawerStyleCategory get category => switch (this) {
+    ApDrawerStyle.none || ApDrawerStyle.slide => ApDrawerStyleCategory.classic,
+    ApDrawerStyle.tilt ||
+    ApDrawerStyle.cube ||
+    ApDrawerStyle.door ||
+    ApDrawerStyle.fold => ApDrawerStyleCategory.threeD,
+    ApDrawerStyle.float ||
+    ApDrawerStyle.parallax ||
+    ApDrawerStyle.stack ||
+    ApDrawerStyle.pivot => ApDrawerStyleCategory.motion,
+    ApDrawerStyle.glass ||
+    ApDrawerStyle.liquid ||
+    ApDrawerStyle.reveal ||
+    ApDrawerStyle.wipe => ApDrawerStyleCategory.creative,
+  };
+
   /// One-line description of the transition.
   String get description => switch (this) {
     ApDrawerStyle.none => 'Plain side panel over a dimmed page',
@@ -35,7 +72,7 @@ extension ApDrawerStyleInfo on ApDrawerStyle {
     ApDrawerStyle.pivot => 'Page swings away around its corner',
     ApDrawerStyle.liquid => 'Menu flows in with a liquid edge',
     ApDrawerStyle.fold =>
-      'Menu folds open like paper as the page is pushed aside',
+      'Menu swings open as a single hinged sheet in perspective',
     ApDrawerStyle.wipe => 'Menu is revealed by a diagonal sweeping mask',
   };
 
