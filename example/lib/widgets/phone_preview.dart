@@ -381,7 +381,7 @@ class _PreviewDrawerHeader extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'v0.2.1 · 52 styles',
+                  'v0.2.2 · 52 styles',
                   style: theme.textStyle(
                     fontSize: 10,
                     color: theme.mutedTextColor,

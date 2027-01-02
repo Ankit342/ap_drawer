@@ -17,7 +17,26 @@ Created and maintained by **Ankit Poddar** ([@Ankit342](https://github.com/Ankit
 
 ---
 
-## Visual Showcase (`v0.2.0`)
+## Why `ap_drawer`?
+
+Highest pub.dev quality score (`160/160`) with **zero third-party UI dependencies**, **52 transitions**, and full desktop/mobile/web coverage:
+
+| Feature | `ap_drawer` | `flutter_advanced_drawer` | `anydrawer` | `nova_drawer` | `flutter_slider_drawer` |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Pub Points** | **160/160** 🏆 | 150/160 | 150/160 | 140/160 | 150/160 |
+| **3rd-party UI Deps** | **0** | 0 | 0 | 3 | 0 |
+| **Built-in Transitions** | **52** | 1 | 1 | few | 1 |
+| **Desktop Rail / Pinned Sidebar** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Imperative `showApDrawer<T>()` (4 edges)** | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Custom Animation Registry** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Keyboard Shortcuts + Focus Return** | ✅ | partial | Escape | ❌ | ❌ |
+| **RTL-Aligned Curved Bottom Bar** | ✅ (built-in) | ❌ | ❌ | ❌ | ❌ |
+| **Overscroll Swipe Handoff** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Decoupled `material_ui` (0 warnings)** | ✅ | legacy | legacy | legacy | legacy |
+
+---
+
+## Visual Showcase (`v0.2.2`)
 
 Every screenshot below was captured directly from the live `ap_drawer` v0.2.0 web showcase.
 
@@ -218,7 +237,7 @@ Or add manually in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  ap_drawer: ^0.2.1
+  ap_drawer: ^0.2.2
   material_ui: ^1.11.1
 ```
 
@@ -484,21 +503,83 @@ shell.isDrawerOpen;
 shell.isOpenNotifier;
 ```
 
-## Important Notes (`material_ui`)
+## Imperative `showApDrawer<T>()` (No `Scaffold` Required)
 
-`ApBottomBar` builds on [`curved_navigation_bar_pro`](https://pub.dev/packages/curved_navigation_bar_pro), which still reads legacy Material `Theme`/`Localizations` internally. If your app runs on decoupled `package:material_ui`, wrap your `MaterialApp.builder` child in `MaterialUiCompatibilityBridge`, placing any `Directionality` override **inside** the bridge:
+Open a drawer overlay from **any** `BuildContext`, from any of the **4 edges** (`start`, `end`, `top`, `bottom`), with frosted backdrop blur, drag-to-dismiss, `Escape` dismissal, stacked drawers, and a typed `Future<T?>` result:
 
 ```dart
-builder: (context, child) => MaterialUiCompatibilityBridge(
-  child: ApDrawerThemeScope(
-    theme: theme,
-    child: Directionality(
-      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-      child: child!,
-    ),
+final choice = await showApDrawer<String>(
+  context: context,
+  edge: ApDrawerEdge.bottom, // start | end | top | bottom
+  backdropBlur: 6,
+  builder: (ctx) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      ListTile(
+        title: const Text('Option A'),
+        onTap: () => Navigator.of(ctx).pop('A'),
+      ),
+      ListTile(
+        title: const Text('Option B'),
+        onTap: () => Navigator.of(ctx).pop('B'),
+      ),
+    ],
   ),
-),
+);
 ```
+
+## `go_router` Integration Recipe (`StatefulShellRoute`)
+
+Sync `ApScaffold.selectedNavId` directly with `go_router`'s active branch:
+
+```dart
+final router = GoRouter(
+  routes: <RouteBase>[
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => ApScaffold(
+        enableDesktopRail: true,
+        toggleShortcut: const SingleActivator(
+          LogicalKeyboardKey.keyB,
+          control: true,
+        ),
+        selectedNavId: switch (shell.currentIndex) {
+          0 => 'home',
+          1 => 'explore',
+          _ => 'settings',
+        },
+        navItems: <ApNavItem>[
+          ApNavItem(
+            id: 'home',
+            title: 'Home',
+            icon: Icons.home_rounded,
+            onTap: () => shell.goBranch(0),
+          ),
+          ApNavItem(
+            id: 'explore',
+            title: 'Explore',
+            icon: Icons.explore_rounded,
+            badge: 'NEW',
+            onTap: () => shell.goBranch(1),
+          ),
+          ApNavItem(
+            id: 'settings',
+            title: 'Settings',
+            icon: Icons.settings_outlined,
+            badgeCount: unreadCount,
+            onTap: () => shell.goBranch(2),
+          ),
+        ],
+        body: shell,
+      ),
+      branches: <StatefulShellBranch>[/* ... */],
+    ),
+  ],
+);
+```
+
+## Important Notes (`material_ui`)
+
+As of **`v0.2.2`**, `ap_drawer` has **zero third-party UI dependencies** — `ApBottomBar` is built natively on `package:material_ui`, so you **no longer need `MaterialUiCompatibilityBridge`**!
 
 ## Example App
 

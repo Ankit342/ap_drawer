@@ -7,6 +7,9 @@ import 'state/showcase_state.dart';
 void main() => runApp(const ShowcaseApp());
 
 /// Root widget of the `ap_drawer` showcase website & mobile demo.
+///
+/// Built purely on `package:material_ui` with zero third-party UI dependencies
+/// and no `MaterialUiCompatibilityBridge` required.
 class ShowcaseApp extends StatefulWidget {
   /// Creates the showcase app.
   const ShowcaseApp({super.key});
@@ -43,15 +46,11 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
               ),
               scaffoldBackgroundColor: theme.pageBackground,
             ),
-            // MaterialUiCompatibilityBridge installs its own Localizations,
-            // which resets text direction. Keep Directionality *inside* it.
-            builder: (context, child) => MaterialUiCompatibilityBridge(
-              child: ApDrawerThemeScope(
-                theme: theme,
-                child: Directionality(
-                  textDirection: c.rtl ? TextDirection.rtl : TextDirection.ltr,
-                  child: child!,
-                ),
+            builder: (context, child) => ApDrawerThemeScope(
+              theme: theme,
+              child: Directionality(
+                textDirection: c.rtl ? TextDirection.rtl : TextDirection.ltr,
+                child: child!,
               ),
             ),
             home: const OverviewScreen(),

@@ -77,7 +77,7 @@ class OverviewScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 36),
-          const ApSectionTitle(title: 'What shipped in v0.2.1'),
+          const ApSectionTitle(title: 'What shipped in v0.2.2'),
           const SizedBox(height: 14),
           _HighlightsGrid(wide: wide, theme: theme),
         ],
@@ -126,7 +126,7 @@ class _HeroSection extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'v0.2.1 · 52 Transitions · Desktop Rail · Registry · Ctrl+B',
+                  'v0.2.2 · Zero Deps · 52 Transitions · Desktop Rail · showApDrawer',
                   style: theme.textStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -176,6 +176,47 @@ class _HeroSection extends StatelessWidget {
               onPressed: () => goTo(context, Destination.playground),
               icon: const Icon(Icons.tune_rounded),
               label: const Text('Open Playground'),
+            ),
+            TextButton.icon(
+              onPressed: () => showApDrawer<void>(
+                context: context,
+                edge: ApDrawerEdge.end,
+                backdropBlur: 6,
+                builder: (ctx) => Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'showApDrawer<T>()',
+                        style: theme.textStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: theme.textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Imperative modal overlay — works from any context without a Scaffold, supports all 4 edges (start, end, top, bottom), frosted backdropBlur, drag-to-dismiss, Escape key, and returns a Future<T?>.',
+                        style: theme.textStyle(
+                          color: theme.mutedTextColor,
+                          height: 1.5,
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: const Text('Close Overlay'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.layers_rounded),
+              label: const Text('Try Overlay API'),
             ),
           ],
         ),

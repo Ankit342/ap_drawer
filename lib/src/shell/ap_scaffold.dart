@@ -52,6 +52,8 @@ class ApScaffold extends StatelessWidget {
     this.sidebarWidth = 260,
     this.railWidth = 76,
     this.initialRailCollapsed = false,
+    this.backdrop,
+    this.enableOverscrollOpen = true,
   });
 
   /// The main content of the page.
@@ -165,6 +167,12 @@ class ApScaffold extends StatelessWidget {
   /// See [ApDrawerShell.initialRailCollapsed].
   final bool initialRailCollapsed;
 
+  /// See [ApDrawer.backdrop].
+  final Widget? backdrop;
+
+  /// See [ApDrawer.enableOverscrollOpen].
+  final bool enableOverscrollOpen;
+
   @override
   Widget build(BuildContext context) {
     final resolvedTheme = theme ?? ApDrawerTheme.of(context);
@@ -194,6 +202,8 @@ class ApScaffold extends StatelessWidget {
       sidebarWidth: sidebarWidth,
       railWidth: railWidth,
       initialRailCollapsed: initialRailCollapsed,
+      backdrop: backdrop,
+      enableOverscrollOpen: enableOverscrollOpen,
       content: Scaffold(
         key: scaffoldKey,
         backgroundColor: backgroundColor ?? resolvedTheme.pageBackground,

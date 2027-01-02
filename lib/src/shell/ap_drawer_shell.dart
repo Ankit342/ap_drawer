@@ -48,6 +48,8 @@ class ApDrawerShell extends StatefulWidget {
     this.sidebarWidth = 260,
     this.railWidth = 76,
     this.initialRailCollapsed = false,
+    this.backdrop,
+    this.enableOverscrollOpen = true,
   });
 
   /// The page revealed when the drawer is closed.
@@ -131,6 +133,12 @@ class ApDrawerShell extends StatefulWidget {
 
   /// Whether the desktop rail starts collapsed.
   final bool initialRailCollapsed;
+
+  /// See [ApDrawer.backdrop].
+  final Widget? backdrop;
+
+  /// See [ApDrawer.enableOverscrollOpen].
+  final bool enableOverscrollOpen;
 
   /// Returns the state of the nearest shell above [context], if any.
   static ApDrawerShellState? maybeOf(BuildContext context) =>
@@ -218,26 +226,30 @@ class ApDrawerShellState extends State<ApDrawerShell> {
   List<ApDrawerItem> _buildItems() {
     return <ApDrawerItem>[
       for (final item in widget.items)
-        ApDrawerItem(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            child: item.isExpandable
-                ? ListenableBuilder(
-                    listenable: _expandable,
-                    builder: (context, _) => ApExpandableNavTile(
+        if (item.visible)
+          ApDrawerItem(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              child: item.isExpandable
+                  ? ListenableBuilder(
+                      listenable: _expandable,
+                      builder: (context, _) => ApExpandableNavTile(
+                        item: item,
+                        expanded: _expandable.isExpanded(item.effectiveId),
+                        onToggle: () => item.enabled
+                            ? _expandable.toggle(item.effectiveId)
+                            : null,
+                        onChildTap: (child) =>
+                            child.enabled ? _activate(child.onTap) : null,
+                      ),
+                    )
+                  : ApNavTile(
                       item: item,
-                      expanded: _expandable.isExpanded(item.effectiveId),
-                      onToggle: () => _expandable.toggle(item.effectiveId),
-                      onChildTap: (child) => _activate(child.onTap),
+                      selected: item.effectiveId == widget.selectedId,
+                      onTap: item.enabled ? () => _activate(item.onTap) : null,
                     ),
-                  )
-                : ApNavTile(
-                    item: item,
-                    selected: item.effectiveId == widget.selectedId,
-                    onTap: () => _activate(item.onTap),
-                  ),
+            ),
           ),
-        ),
     ];
   }
 
@@ -308,6 +320,8 @@ class ApDrawerShellState extends State<ApDrawerShell> {
         manageFocus: widget.manageFocus,
         customAnimation: widget.customAnimation,
         toggleShortcut: widget.toggleShortcut,
+        backdrop: widget.backdrop,
+        enableOverscrollOpen: widget.enableOverscrollOpen,
         header: _buildHeader(),
         items: _buildItems(),
         footer: widget.footer,
@@ -381,32 +395,56 @@ class ApDrawerShellState extends State<ApDrawerShell> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 children: <Widget>[
                   for (final item in widget.items)
-                    _railCollapsed
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Tooltip(
-                              message: item.title,
-                              child: IconButton(
-                                isSelected:
-                                    item.effectiveId == widget.selectedId,
-                                icon: Icon(
-                                  item.icon ?? Icons.circle_outlined,
-                                  color: item.effectiveId == widget.selectedId
-                                      ? theme.primaryColor
-                                      : theme.mutedTextColor,
+                    if (item.visible)
+                      _railCollapsed
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Tooltip(
+                                message: item.title,
+                                child: IconButton(
+                                  isSelected:
+                                      item.effectiveId == widget.selectedId,
+                                  icon: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: <Widget>[
+                                      Icon(
+                                        item.icon ?? Icons.circle_outlined,
+                                        color: item.enabled
+                                            ? (item.effectiveId ==
+                                                      widget.selectedId
+                                                  ? theme.primaryColor
+                                                  : theme.mutedTextColor)
+                                            : theme.subtleTextColor.withValues(
+                                                alpha: 0.45,
+                                              ),
+                                      ),
+                                      if (item.effectiveBadge != null)
+                                        PositionedDirectional(
+                                          top: -3,
+                                          end: -4,
+                                          child: Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              color: theme.dangerColor,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  onPressed: item.enabled ? item.onTap : null,
                                 ),
-                                onPressed: item.onTap,
+                              ),
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: ApNavTile(
+                                item: item,
+                                selected: item.effectiveId == widget.selectedId,
+                                onTap: item.enabled ? item.onTap : null,
                               ),
                             ),
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: ApNavTile(
-                              item: item,
-                              selected: item.effectiveId == widget.selectedId,
-                              onTap: item.onTap,
-                            ),
-                          ),
                 ],
               ),
             ),

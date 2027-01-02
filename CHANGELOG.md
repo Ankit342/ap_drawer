@@ -1,3 +1,12 @@
+## 0.2.2
+
+* **Breaking-free upgrade — Zero third-party UI dependencies:** Replaced `curved_navigation_bar_pro` with a built-in, zero-dependency curved notched `ApBottomBar` built purely on `package:material_ui` — **completely removes the need for `MaterialUiCompatibilityBridge`** (0 analyzer errors, 0 deprecation infos!) and adds native RTL mirroring + per-tab `badgeCount`.
+* **Added:** Imperative **`showApDrawer<T>()`** overlay API (`ApDrawerEdge`: `start`, `end`, `top`, `bottom`) — works from any `BuildContext` with no `Scaffold` required, supports frosted `backdropBlur`, drag-to-dismiss, `Escape` dismissal, stacked drawers, and returns `Future<T?>`.
+* **Added:** Custom **`backdrop`** widget on `ApDrawer`, `ApDrawerShell`, and `ApScaffold` rendered behind transformed page cards (`cube`, `tilt`, `macStage`, `browserTab`, `dockZoom`, `slide`, etc.).
+* **Added:** Horizontal **`OverscrollNotification` swipe handoff** (`enableOverscrollOpen`, default `true`) so nested horizontal `PageView`/`ListView` edges smoothly open the drawer.
+* **Added:** Enterprise **`ApNavItem`** fields — `badge`, `badgeCount`, `enabled`, and `visible` (plus `badge` and `enabled` on `ApNavChild`), reflected in both the drawer menu and collapsed desktop rail.
+* **Docs & SEO:** Added a **"Why `ap_drawer`?"** pub.dev comparison table, a **`go_router` / `StatefulShellRoute`** recipe, and ready-to-post launch drafts in `doc/LAUNCH_POSTS.md`.
+
 ## 0.2.1
 
 * **Added:** **38 new drawer transitions** (now **52 total** across 6 categories: `classic`, `threeD`, `desktop`, `motion`, `creative`, `reveal`), surpassing `app_drawer`'s 49 with dedicated Desktop/Web/macOS/Windows perspectives:

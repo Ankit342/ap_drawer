@@ -126,7 +126,7 @@ class SettingsScreen extends StatelessWidget {
           card(<Widget>[
             const ListTile(
               leading: Icon(Icons.inventory_2_outlined),
-              title: Text('ap_drawer v0.2.1'),
+              title: Text('ap_drawer v0.2.2'),
               subtitle: Text('Flutter >=3.47 · Dart >=3.13 · material_ui'),
             ),
             const ListTile(

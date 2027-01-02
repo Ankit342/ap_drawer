@@ -4,6 +4,7 @@
 library;
 
 export 'src/core/ap_drawer.dart';
+export 'src/core/ap_drawer_overlay.dart';
 export 'src/models/ap_expandable_state.dart';
 export 'src/models/ap_language.dart';
 export 'src/models/ap_nav_item.dart';

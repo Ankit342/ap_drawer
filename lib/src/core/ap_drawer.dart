@@ -258,6 +258,8 @@ class ApDrawer extends StatefulWidget {
     this.perspective = 0.0012,
     this.contentColor = Colors.white,
     this.backdropColor,
+    this.backdrop,
+    this.enableOverscrollOpen = true,
   }) : assert(drawerWidth == null || drawerWidth > 0 && drawerWidth <= 1),
        assert(minScale == null || minScale >= 0 && minScale <= 1),
        assert(borderRadius == null || borderRadius >= 0),
@@ -385,6 +387,15 @@ class ApDrawer extends StatefulWidget {
   /// Color shown behind the folding menu of [ApDrawerStyle.fold]. Defaults to
   /// the color of [decoration].
   final Color? backdropColor;
+
+  /// Optional widget rendered behind transformed page cards (`cube`, `tilt`,
+  /// `macStage`, `browserTab`, `dockZoom`, `slide`, etc.) — great for gradients
+  /// or ambient wallpaper art.
+  final Widget? backdrop;
+
+  /// When `true`, horizontal overscroll at the edge of a nested scrollable
+  /// (`PageView` or horizontal `ListView`) smoothly opens the drawer.
+  final bool enableOverscrollOpen;
 
   /// Vertically centers a shrink-wrapped scrollable item list.
   ///
@@ -876,56 +887,75 @@ class _ApDrawerState extends State<ApDrawer>
 
     return _ApDrawerInherited(
       control: this,
-      child: AnimatedBuilder(
-        animation: _animationController,
-        child: cachedPage,
-        builder: (context, pageChild) {
-          final screenWidth = MediaQuery.sizeOf(context).width;
-          final drawerPixelWidth = screenWidth * _drawerWidth;
-          final opensFromLeft = _opensFromLeft(context);
-          final page = pageChild ?? const SizedBox.shrink();
-          return CallbackShortcuts(
-            bindings: <ShortcutActivator, VoidCallback>{
-              if (widget.manageFocus && _menuOpened)
-                const SingleActivator(LogicalKeyboardKey.escape): close,
-              if (widget.manageFocus && widget.toggleShortcut != null)
-                widget.toggleShortcut!: toggle,
-            },
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              excludeFromSemantics: true,
-              dragStartBehavior: DragStartBehavior.down,
-              onTapUp: _menuOpened && widget.disableContentTap
-                  ? (details) {
-                      final x = details.localPosition.dx;
-                      final overContent = opensFromLeft
-                          ? x >= drawerPixelWidth
-                          : x <= screenWidth - drawerPixelWidth;
-                      if (overContent) close();
-                    }
-                  : null,
-              onHorizontalDragStart: widget.dragEnabled
-                  ? (d) => _handleDragStart(d, screenWidth, opensFromLeft)
-                  : null,
-              onHorizontalDragUpdate: widget.dragEnabled
-                  ? (d) => _handleDragUpdate(d, drawerPixelWidth, opensFromLeft)
-                  : null,
-              onHorizontalDragEnd: widget.dragEnabled
-                  ? (d) => _finishDrag(
-                      (opensFromLeft ? 1 : -1) * (d.primaryVelocity ?? 0),
-                    )
-                  : null,
-              onHorizontalDragCancel: widget.dragEnabled
-                  ? () => _finishDrag(0)
-                  : null,
-              child: Stack(
-                children: _isOverlay
-                    ? _overlayLayers(opensFromLeft, page)
-                    : _transformLayers(opensFromLeft, drawerPixelWidth, page),
-              ),
-            ),
-          );
+      child: NotificationListener<OverscrollNotification>(
+        onNotification: (notification) {
+          if (!widget.enableOverscrollOpen ||
+              !widget.dragEnabled ||
+              _menuOpened ||
+              notification.metrics.axis != Axis.horizontal) {
+            return false;
+          }
+          final left = _opensFromLeft(context);
+          final overscroll = notification.overscroll;
+          final atStartEdge = left ? overscroll < -1.5 : overscroll > 1.5;
+          if (atStartEdge) {
+            open();
+            return true;
+          }
+          return false;
         },
+        child: AnimatedBuilder(
+          animation: _animationController,
+          child: cachedPage,
+          builder: (context, pageChild) {
+            final screenWidth = MediaQuery.sizeOf(context).width;
+            final drawerPixelWidth = screenWidth * _drawerWidth;
+            final opensFromLeft = _opensFromLeft(context);
+            final page = pageChild ?? const SizedBox.shrink();
+            return CallbackShortcuts(
+              bindings: <ShortcutActivator, VoidCallback>{
+                if (widget.manageFocus && _menuOpened)
+                  const SingleActivator(LogicalKeyboardKey.escape): close,
+                if (widget.manageFocus && widget.toggleShortcut != null)
+                  widget.toggleShortcut!: toggle,
+              },
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                excludeFromSemantics: true,
+                dragStartBehavior: DragStartBehavior.down,
+                onTapUp: _menuOpened && widget.disableContentTap
+                    ? (details) {
+                        final x = details.localPosition.dx;
+                        final overContent = opensFromLeft
+                            ? x >= drawerPixelWidth
+                            : x <= screenWidth - drawerPixelWidth;
+                        if (overContent) close();
+                      }
+                    : null,
+                onHorizontalDragStart: widget.dragEnabled
+                    ? (d) => _handleDragStart(d, screenWidth, opensFromLeft)
+                    : null,
+                onHorizontalDragUpdate: widget.dragEnabled
+                    ? (d) =>
+                          _handleDragUpdate(d, drawerPixelWidth, opensFromLeft)
+                    : null,
+                onHorizontalDragEnd: widget.dragEnabled
+                    ? (d) => _finishDrag(
+                        (opensFromLeft ? 1 : -1) * (d.primaryVelocity ?? 0),
+                      )
+                    : null,
+                onHorizontalDragCancel: widget.dragEnabled
+                    ? () => _finishDrag(0)
+                    : null,
+                child: Stack(
+                  children: _isOverlay
+                      ? _overlayLayers(opensFromLeft, page)
+                      : _transformLayers(opensFromLeft, drawerPixelWidth, page),
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -1075,6 +1105,7 @@ class _ApDrawerState extends State<ApDrawer>
     }
 
     return <Widget>[
+      if (widget.backdrop != null) Positioned.fill(child: widget.backdrop!),
       _buildMenu(opensFromLeft),
       if (widget.style == ApDrawerStyle.stack && progress > 0.001)
         for (var depth = 2; depth >= 1; depth--)

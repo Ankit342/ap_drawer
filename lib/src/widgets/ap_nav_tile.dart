@@ -62,37 +62,65 @@ class ApNavTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = ApDrawerTheme.of(context);
     final radius = BorderRadius.circular(theme.tileRadius);
+    final badgeText = item.effectiveBadge;
     return Semantics(
       button: true,
+      enabled: item.enabled,
       selected: selected,
-      child: Material(
-        color: selected ? theme.selectedTileColor : Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: onTap,
+      child: Opacity(
+        opacity: item.enabled ? 1.0 : 0.45,
+        child: Material(
+          color: selected ? theme.selectedTileColor : Colors.transparent,
           borderRadius: radius,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: <Widget>[
-                ApNavIconBox(item: item, selected: selected),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    item.title,
-                    style: theme.textStyle(
-                      color: selected ? theme.primaryColor : theme.textColor,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          child: InkWell(
+            onTap: item.enabled ? onTap : null,
+            borderRadius: radius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: <Widget>[
+                  ApNavIconBox(item: item, selected: selected),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      item.title,
+                      style: theme.textStyle(
+                        color: selected ? theme.primaryColor : theme.textColor,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-                item.trailing ??
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 19,
-                      color: theme.subtleTextColor,
+                  if (badgeText != null) ...<Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.primaryColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: theme.textStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: theme.primaryColor,
+                        ),
+                      ),
                     ),
-              ],
+                    const SizedBox(width: 6),
+                  ],
+                  item.trailing ??
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 19,
+                        color: theme.subtleTextColor,
+                      ),
+                ],
+              ),
             ),
           ),
         ),

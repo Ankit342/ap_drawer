@@ -35,12 +35,14 @@ class ShowcaseShell extends StatelessWidget {
         id: Destination.styles.name,
         title: c.t('styles'),
         icon: Icons.auto_awesome_motion_rounded,
+        badge: '52',
         onTap: () => goTo(context, Destination.styles),
       ),
       ApNavItem(
         id: Destination.playground.name,
         title: c.t('playground'),
         icon: Icons.tune_rounded,
+        badge: 'NEW',
         onTap: () => goTo(context, Destination.playground),
       ),
       ApNavItem(
@@ -120,7 +122,7 @@ class ShowcaseShell extends StatelessWidget {
       drawerFooter: ApDrawerFooter(
         logoutLabel: c.t('logout'),
         onLogout: () => _toast(context, c.t('demoOnly')),
-        versionText: 'ap_drawer · v0.2.1',
+        versionText: 'ap_drawer · v0.2.2',
       ),
       selectedNavId: current.name,
       navItems: _navItems(context, c),
