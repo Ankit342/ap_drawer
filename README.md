@@ -237,7 +237,7 @@ Or add manually in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  ap_drawer: ^0.2.2
+  ap_drawer: ^0.2.3
   material_ui: ^1.11.1
 ```
 
@@ -612,5 +612,5 @@ The showcase is structured cleanly into `screens/`, `state/`, `theme/`, and `wid
 ## Credits & License
 
 - Built and maintained by **[Ankit Poddar](https://ankitpoddar.dev)** ([@Ankit342](https://github.com/Ankit342)).
-- Animated curved bottom bar powered by [`curved_navigation_bar_pro`](https://pub.dev/packages/curved_navigation_bar_pro).
+- Animated bottom bar powered by our own zero-dependency companion package **[`ap_bottom_bar`](https://pub.dev/packages/ap_bottom_bar)** (6 shapes, 20 presets, native RTL).
 - Released under the [MIT License](LICENSE).

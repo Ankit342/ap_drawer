@@ -7,7 +7,8 @@ import '../state/showcase_state.dart';
 import '../widgets/code_block.dart';
 import 'showcase_shell.dart';
 
-/// Interactive showcase for [ApBottomBar] including RTL verification.
+/// Interactive showcase for `ApBottomBar` (powered by our own `ap_bottom_bar`
+/// package) with all 6 bar shapes, 20 presets, and RTL verification.
 class BottomBarScreen extends StatefulWidget {
   /// Creates the bottom bar showcase screen.
   const BottomBarScreen({super.key});
@@ -27,11 +28,13 @@ class _BottomBarScreenState extends State<BottomBarScreen> {
       icon: Icons.explore_outlined,
       activeIcon: Icons.explore_rounded,
       label: 'Explore',
+      badge: 'NEW',
     ),
     ApBottomBarItem(
       icon: Icons.layers_outlined,
       activeIcon: Icons.layers_rounded,
       label: 'Styles',
+      badgeCount: 5,
     ),
     ApBottomBarItem(
       icon: Icons.tune_outlined,
@@ -46,7 +49,9 @@ class _BottomBarScreenState extends State<BottomBarScreen> {
   ];
 
   int _index = 0;
-  int _itemCount = 3;
+  int _itemCount = 4;
+  ApBottomBarPreset _preset = ApBottomBarPreset.midnight;
+  ApBottomBarShape? _shapeOverride;
   bool _showLabel = true;
   bool _floating = true;
   bool _rtlPreview = true;
@@ -60,20 +65,21 @@ class _BottomBarScreenState extends State<BottomBarScreen> {
     if (_index >= items.length) {
       _index = items.length - 1;
     }
+    final activeShape = _shapeOverride ?? _preset.style.shape;
 
     final snippet =
         '''
 Directionality(
   textDirection: TextDirection.${_rtlPreview ? 'rtl' : 'ltr'},
   child: ApBottomBar(
+    preset: ApBottomBarPreset.${_preset.name},
+    shape: ApBottomBarShape.${activeShape.name},
     currentIndex: $_index,
     onTap: (index) => setState(() => currentIndex = index),
     showLabel: $_showLabel,
     floating: $_floating,
     cornerRadius: ${_cornerRadius.round()},
-    items: const <ApBottomBarItem>[
-      // $_itemCount destinations
-    ],
+    items: items, // $_itemCount destinations
   ),
 )''';
 
@@ -83,7 +89,7 @@ Directionality(
         padding: pagePadding(context),
         children: <Widget>[
           Text(
-            'Animated Bottom Bar (RTL Fixed)',
+            'ap_bottom_bar Lab · 6 Shapes · 20 Presets',
             style: theme.textStyle(
               fontSize: 26,
               fontWeight: FontWeight.w800,
@@ -92,12 +98,12 @@ Directionality(
           ),
           const SizedBox(height: 6),
           Text(
-            'Toggle RTL below and switch tabs to confirm the raised active pill always locks onto its matching destination (GitHub Issue #1).',
+            'Powered by our standalone zero-dependency ap_bottom_bar package — zero curved_navigation_bar_pro, native RTL alignment, badges, and 6 animated bar geometries.',
             style: theme.textStyle(fontSize: 14, color: theme.mutedTextColor),
           ),
           const SizedBox(height: 20),
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
+            padding: const EdgeInsets.fromLTRB(16, 28, 16, 22),
             decoration: BoxDecoration(
               color: theme.surfaceColor,
               borderRadius: BorderRadius.circular(22),
@@ -106,7 +112,8 @@ Directionality(
             child: Column(
               children: <Widget>[
                 Text(
-                  'Active route: ${items[_index].label} (index $_index) · ${_rtlPreview ? 'RTL' : 'LTR'}',
+                  '${activeShape.label} · ${_preset.label} · ${items[_index].label} (#$_index) · ${_rtlPreview ? 'RTL' : 'LTR'}',
+                  textAlign: TextAlign.center,
                   style: theme.textStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -119,6 +126,8 @@ Directionality(
                       ? TextDirection.rtl
                       : TextDirection.ltr,
                   child: ApBottomBar(
+                    preset: _preset,
+                    shape: _shapeOverride,
                     currentIndex: _index,
                     onTap: (i) => setState(() => _index = i),
                     showLabel: _showLabel,
@@ -142,6 +151,39 @@ Directionality(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                const ApSectionTitle(title: '6 Bar Shapes'),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (final s in ApBottomBarShape.values)
+                      ChoiceChip(
+                        label: Text(s.label),
+                        selected: activeShape == s,
+                        onSelected: (_) => setState(() => _shapeOverride = s),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const ApSectionTitle(title: '20 Style Presets'),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    for (final p in ApBottomBarPreset.values)
+                      ChoiceChip(
+                        label: Text(p.label),
+                        selected: p == _preset,
+                        onSelected: (_) => setState(() {
+                          _preset = p;
+                          _shapeOverride = null;
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
                 const ApSectionTitle(title: 'Bar controls'),
                 const SizedBox(height: 12),
                 Wrap(

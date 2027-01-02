@@ -1,3 +1,8 @@
+## 0.2.3
+
+* **Integrated our own [`ap_bottom_bar`](https://pub.dev/packages/ap_bottom_bar) package:** `ApBottomBar` in `ap_drawer` is now a thin theme-aware wrapper over the standalone zero-dependency `ap_bottom_bar` package — unlocking all **6 bar shapes** (`curvedNotch`, `convexBump`, `floatingPill`, `flatIndicator`, `spotlight`, `splitIsland`), **20 built-in style presets**, badges, disabled items, and custom `iconWidget` (SVG/Lottie/Image) support while keeping zero third-party UI dependencies.
+* **Updated example Bottom Bar Lab** to interactively switch between all 6 shapes and 20 presets in both LTR and RTL.
+
 ## 0.2.2
 
 * **Breaking-free upgrade — Zero third-party UI dependencies:** Replaced `curved_navigation_bar_pro` with a built-in, zero-dependency curved notched `ApBottomBar` built purely on `package:material_ui` — **completely removes the need for `MaterialUiCompatibilityBridge`** (0 analyzer errors, 0 deprecation infos!) and adds native RTL mirroring + per-tab `badgeCount`.

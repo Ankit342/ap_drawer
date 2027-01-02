@@ -3,7 +3,7 @@ name: ap_drawer
 description: >-
   Animated side drawer for Flutter with 52 transitions, adaptive desktop rail,
   custom animation registry, keyboard shortcuts, RTL and web support.
-version: 0.2.2
+version: 0.2.3
 
 homepage: https://github.com/Ankit342/ap_drawer
 repository: https://github.com/Ankit342/ap_drawer
@@ -43,6 +43,7 @@ environment:
   flutter: ">=3.47.0"
 
 dependencies:
+  ap_bottom_bar: ^0.1.0
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
